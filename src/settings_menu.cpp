@@ -21,6 +21,7 @@
 #include "app_services.h"
 #include "game_settings.h"
 #include "imgui_gamepad.h"
+#include "player_editor.h"
 #include "settings.h"
 #include "ui_theme.h"
 
@@ -28,6 +29,9 @@ namespace tb2 {
 namespace {
 
 namespace fs = std::filesystem;
+
+// The tab after the settings' sections (player_editor.h).
+constexpr std::string_view kPlayersTab = "Edit Player";
 
 // A value a setting can take: its TOML literal (empty: automatic, the line
 // commented out) and how the menu shows it.
@@ -238,7 +242,13 @@ class SettingsMenu final : public Dialog {
     for (const Item& item : items_)
       if (std::find(tabs.begin(), tabs.end(), item.section) == tabs.end())
         tabs.push_back(item.section);
+    // The player editor sits between Graphics and Controls.
+    {
+      auto at = std::find(tabs.begin(), tabs.end(), std::string_view("Graphics"));
+      tabs.insert(at == tabs.end() ? at : at + 1, kPlayersTab);
+    }
     const int tab_count = int(tabs.size());
+    const bool players_tab = tabs[tab_] == kPlayersTab;
     if (!typing) {
       if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false))
         SelectTab((tab_ + tab_count - 1) % tab_count);
@@ -317,7 +327,15 @@ class SettingsMenu final : public Dialog {
     ImGui::BeginChild("##rows", ImVec2(rows_max.x - rows_min.x, rows_max.y - rows_min.y),
                       ImGuiChildFlags_NavFlattened,
                       ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar);
-    {
+    if (players_tab) {
+      if (first_frame_) {
+        players_.FocusTop();
+        first_frame_ = false;
+      }
+      player_help_.clear();
+      players_.Draw(s, rows_max.x - rows_min.x, &player_help_);
+      if (!player_help_.empty()) help = player_help_.c_str();
+    } else {
       ImDrawList* rl = ImGui::GetWindowDrawList();
       const float row_h = 38 * s, row_gap = 3 * s, w = rows_max.x - rows_min.x;
       const float label_px = 25 * s, value_px = 25 * s;
@@ -335,17 +353,8 @@ class SettingsMenu final : public Dialog {
         // The band before the row's widgets (a text field draws over it).
         if (selected) th::DrawGoldBand(rl, r0, r1);
         else if (ImGui::IsMouseHoveringRect(r0, r1)) rl->AddRectFilled(r0, r1, IM_COL32(0, 0, 0, 28));
-        if (selected) {  // the game's baseball cursor
-          const ImVec2 c(r0.x + row_h * 0.32f, (r0.y + r1.y) * 0.5f);
-          rl->AddCircleFilled(c, row_h * 0.22f, IM_COL32(236, 236, 230, 255));
-          rl->AddCircle(c, row_h * 0.22f, IM_COL32(120, 120, 120, 255), 0, 1.0f);
-          rl->AddBezierQuadratic(ImVec2(c.x - row_h * 0.12f, c.y - row_h * 0.17f), ImVec2(c.x - row_h * 0.03f, c.y),
-                                 ImVec2(c.x - row_h * 0.12f, c.y + row_h * 0.17f), IM_COL32(200, 40, 40, 255),
-                                 std::max(1.0f, 1.5f * s));
-          rl->AddBezierQuadratic(ImVec2(c.x + row_h * 0.12f, c.y - row_h * 0.17f), ImVec2(c.x + row_h * 0.03f, c.y),
-                                 ImVec2(c.x + row_h * 0.12f, c.y + row_h * 0.17f), IM_COL32(200, 40, 40, 255),
-                                 std::max(1.0f, 1.5f * s));
-        }
+        if (selected)  // the game's baseball cursor
+          th::DrawBaseballCursor(rl, ImVec2(r0.x + row_h * 0.32f, (r0.y + r1.y) * 0.5f), row_h, s);
         const ImU32 ink = th::kInk;
         const float label_y = r0.y + (row_h - th::TextSize(th::Face::kDisplay, label_px, "A").y) * 0.5f;
         const std::string label = th::Upper(item.label);
@@ -479,6 +488,9 @@ class SettingsMenu final : public Dialog {
     bool save_quit = !typing && changed && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false);
     bool close = !typing && (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) ||
                              ImGui::IsKeyPressed(ImGuiKey_Escape, false));
+    // In the player tab, B first goes back from a player to the list.
+    if (close && players_tab && players_.Back()) close = false;
+    const bool back = players_tab && players_.editing();
     {
       struct Prompt {
         const char* button;
@@ -487,10 +499,10 @@ class SettingsMenu final : public Dialog {
         int action;  // 0 none, 1 save, 2 save and quit, 3 close
       };
       const Prompt prompts[] = {
-          {"A", "CHANGE", true, 0},
+          {"A", players_tab && !players_.editing() ? "SELECT" : "CHANGE", true, 0},
           {"START", "SAVE", changed, 1},
           {"Y", "SAVE AND QUIT", changed, 2},
-          {"B", changed ? "CLOSE WITHOUT SAVING" : "CLOSE", true, 3},
+          {"B", back ? "BACK" : changed ? "CLOSE WITHOUT SAVING" : "CLOSE", true, 3},
       };
       const float fy = bottom - footer_h, px = 21 * s, r = 13 * s;
       dl->AddRectFilledMultiColor(ImVec2(x0, fy), ImVec2(x1, bottom), IM_COL32(0, 0, 0, 0),
@@ -512,7 +524,7 @@ class SettingsMenu final : public Dialog {
         if (ImGui::InvisibleButton("##prompt", ImVec2(x - x_start, footer_h)) && p.enabled) {
           if (p.action == 1) Save();
           if (p.action == 2) save_quit = true;
-          if (p.action == 3) close = true;
+          if (p.action == 3 && !(back && players_.Back())) close = true;
         }
         ImGui::PopID();
         x = x_start - 26 * s;
@@ -540,7 +552,7 @@ class SettingsMenu final : public Dialog {
     values_ = loaded_;
   }
 
-  bool Changed() const { return values_ != loaded_; }
+  bool Changed() const { return values_ != loaded_ || players_.Changed(); }
 
   // The item's choices; a value the file has that isn't one of them stays
   // selectable.
@@ -563,6 +575,12 @@ class SettingsMenu final : public Dialog {
   }
 
   void Save() {
+    std::string players_message;
+    if (players_.Changed()) players_.Save(&players_message);
+    if (values_ == loaded_) {
+      message_ = players_message;
+      return;
+    }
     std::vector<std::string> restart;
     for (size_t i = 0; i < items_.size(); ++i) {
       if (values_[i] == loaded_[i]) continue;
@@ -584,11 +602,14 @@ class SettingsMenu final : public Dialog {
       for (size_t i = 0; i < restart.size(); ++i) message_ += (i ? ", " : " ") + restart[i];
       message_ += ".";
     }
+    if (!players_message.empty()) message_ += " " + players_message;
   }
 
   std::vector<Item> items_;
   std::vector<std::string> loaded_, values_;  // TOML literals ("" = automatic)
   std::string message_;
+  PlayerEditor players_;
+  std::string player_help_;
   bool first_frame_ = true;
   bool typing_was_active_ = false;
   int tab_ = 0;

@@ -40,6 +40,8 @@ set(THEBIGS2_SOURCES
     src/main_menu_entry.cpp
     src/online.cpp
     src/online_menu.cpp
+    src/player_db.cpp
+    src/player_editor.cpp
     src/settings_menu.cpp
     src/ui_theme.cpp
     src/imgui_gamepad.cpp

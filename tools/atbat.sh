@@ -10,6 +10,8 @@
 #   tools/atbat.sh <outdir> [game args...]   e.g. --resolution_scale=1
 #   RDC=1 tools/atbat.sh ...                 also RenderDoc-capture the at-bat (F9)
 #   HOLD=60 tools/atbat.sh ...               then keep playing for 60 s
+#   PRE=steps.sh tools/atbat.sh ...          source steps.sh at the title screen first
+#                                            (it can use key / shot, e.g. to drive F4)
 #
 # Writes <outdir>/bat0..3.png (the at-bat) and tut*.png (tutorial pages seen).
 # Saves go to <outdir>/data (a fresh profile-less folder), never the user's.
@@ -41,6 +43,7 @@ export DISPLAY="${D:-:2}" GAMESCOPE_WAYLAND_DISPLAY=gamescope-0
 key() { xdotool keydown "$1"; sleep 0.15; xdotool keyup "$1"; sleep "${2:-1.5}"; }
 shot() { gamescopectl screenshot "$O/$1.png" >/dev/null 2>&1; sleep 0.5; }
 sleep 45
+[ -n "$PRE" ] && . "$PRE"
 # title, save notice, "no profile found" (fresh save folder in <outdir>/data: No), Play Ball
 key Return 4; key Return 5; key space 6; key space 4; key space 4
 SIDE="${SIDE:-away}"

@@ -148,6 +148,31 @@ void DrawGoldBand(ImDrawList* dl, ImVec2 min, ImVec2 max) {
                               kGold, kGold);
 }
 
+void DrawBaseballCursor(ImDrawList* dl, ImVec2 c, float row_h, float scale) {
+  dl->AddCircleFilled(c, row_h * 0.22f, IM_COL32(236, 236, 230, 255));
+  dl->AddCircle(c, row_h * 0.22f, IM_COL32(120, 120, 120, 255), 0, 1.0f);
+  const ImU32 red = IM_COL32(200, 40, 40, 255);
+  const float t = std::max(1.0f, 1.5f * scale);
+  dl->AddBezierQuadratic(ImVec2(c.x - row_h * 0.12f, c.y - row_h * 0.17f), ImVec2(c.x - row_h * 0.03f, c.y),
+                         ImVec2(c.x - row_h * 0.12f, c.y + row_h * 0.17f), red, t);
+  dl->AddBezierQuadratic(ImVec2(c.x + row_h * 0.12f, c.y - row_h * 0.17f), ImVec2(c.x + row_h * 0.03f, c.y),
+                         ImVec2(c.x + row_h * 0.12f, c.y + row_h * 0.17f), red, t);
+}
+
+void DrawStars(ImDrawList* dl, float right_x, float center_y, int count, float size, ImU32 color) {
+  const float outer = size * 0.5f, inner = outer * 0.42f, step = size * 1.08f;
+  for (int i = 0; i < count; ++i) {
+    const ImVec2 c(right_x - outer - (count - 1 - i) * step, center_y);
+    ImVec2 points[10];
+    for (int k = 0; k < 10; ++k) {
+      const float a = -1.5707964f + k * 0.62831855f, r = k % 2 ? inner : outer;
+      points[k] = ImVec2(c.x + std::cos(a) * r, c.y + std::sin(a) * r);
+    }
+    // A star is concave: a fan of triangles from its center.
+    for (int k = 0; k < 10; ++k) dl->AddTriangleFilled(c, points[k], points[(k + 1) % 10], color);
+  }
+}
+
 void DrawTitleBand(ImDrawList* dl, ImVec2 min, ImVec2 max, float scale) {
   const float slant = (max.y - min.y) * 0.45f;
   const ImVec2 p[4] = {ImVec2(min.x + slant, min.y), ImVec2(max.x, min.y), ImVec2(max.x - slant, max.y),

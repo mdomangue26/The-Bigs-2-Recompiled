@@ -27,6 +27,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 - **Main menu additions**: RECOMP SETTINGS and EXIT GAME at the bottom.
 - **Controller button remapping** and **keyboard controls**, both editable in
   the settings menu.
+- **Player editor**: change any player's ratings, pitches and special ability
+  in the settings menu (see [Editing players](#editing-players)).
 - **Portable**: settings, saves, logs and the extracted game live next to the
   AppImage or the Windows `.exe`.
 - Saving and loading work.
@@ -202,6 +204,28 @@ It renders at 1x by default. On a fast Mac, try `resolution_scale = 2` with
 `render_target_path_vulkan = "fsi"`; the log line `EDRAM path:` says at startup
 whether your GPU can use `fsi` (without it, keep 1x). Quit with **F10**, EXIT
 GAME, or **Back + Start** held 2 seconds on a controller.
+
+## Editing players
+
+The settings menu's **EDIT PLAYER** tab (LB / RB to get there) edits
+the players:
+
+1. Under **Show**, pick **By team** (then the team with left / right) or
+   **All players A-Z**, and select a player with **A**.
+2. Change their **power, contact, arm, glove and speed** (1 to 5 stars, 6 is
+   legendary), their **special ability** (all of the game's, like *All HR's
+   are No-Doubters*), and their four **pitches** (the A, B, X and Y pitches on
+   the mound) with a rating each. **Restore original stats** undoes a
+   player's edits. **B** goes back to the list.
+3. **Save** (Start, or Ctrl+S). The changes apply from the next game, no
+   restart needed (a game in progress keeps the old values).
+
+The edits are saved in the game folder's `data/database/players.bcd`; the
+first save keeps the game's own file as `players.bcd.orig` (copy it back to
+undo everything). For online play, both players need the same edits.
+
+The file layout came from a comment on the r/recomps post about this port;
+the ability names come from the game's own data.
 
 ## Good to know
 

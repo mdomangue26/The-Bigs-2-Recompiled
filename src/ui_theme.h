@@ -44,6 +44,10 @@ inline constexpr ImU32 kWhite = IM_COL32(245, 246, 248, 255);
 void DrawSilverPanel(ImDrawList* dl, ImVec2 min, ImVec2 max, float scale);
 // The selection band: black at the left fading into gold.
 void DrawGoldBand(ImDrawList* dl, ImVec2 min, ImVec2 max);
+// The selected row's baseball (the game's menu cursor), row_h tall rows.
+void DrawBaseballCursor(ImDrawList* dl, ImVec2 center, float row_h, float scale);
+// count filled stars, right-aligned at right_x (a rating; the game's at-bat card).
+void DrawStars(ImDrawList* dl, float right_x, float center_y, int count, float size, ImU32 color);
 // A dark slanted band with gold edges (titles, like "PRESS START BUTTON").
 void DrawTitleBand(ImDrawList* dl, ImVec2 min, ImVec2 max, float scale);
 // A controller button glyph, styled like the game's Xbox prompts: "A", "B",
