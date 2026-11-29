@@ -6,7 +6,7 @@ made by recompiling the original Xbox 360 executable to C++ with the
 
 **No game files are included.** You need your own copy of the disc (an `.iso`
 dump). Ready-made builds are on the
-**[Releases](https://github.com/mdomangue26/thebigs2/releases)** page; to build
+**[Releases](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases)** page; to build
 it yourself, see **[Building](docs/BUILDING.md)**.
 
 ## Features
@@ -36,7 +36,7 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 ## Getting started
 
 1. Download the latest release from the
-   **[Releases](https://github.com/mdomangue26/thebigs2/releases/latest)** page:
+   **[Releases](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases/latest)** page:
    - Linux: `TheBigs2-x86_64.AppImage` (make it executable:
      `chmod +x TheBigs2-x86_64.AppImage`, or tick *Allow executing* in its
      properties)
