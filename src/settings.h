@@ -102,9 +102,34 @@ bool ExtractIso(const std::filesystem::path& iso, const std::filesystem::path& d
 
 // --- Display --------------------------------------------------------------
 
-// Applies display_resolution / display_refresh_rate to the game window. Must
-// run on the UI thread. `startup` also sizes a windowed window.
+// Applies display_resolution / display_refresh_rate to the game window, then
+// refreshes OutputAspect and re-applies the aspect settings, since the output's
+// shape may have changed. Must run on the UI thread. `startup` also sizes a
+// windowed window.
 void ApplyDisplaySettings(bool startup);
+
+// The aspect ratio of what the game presents into (the window, or the display
+// mode before the window exists): what aspect_ratio = "ultrawide" widens the
+// camera to, unless ultrawide_aspect fixes a value.
+// Reads a cached value, so any thread. 0 until RefreshOutputAspect has run.
+double OutputAspect();
+
+// Re-reads the output's shape into that cache. Queries SDL's video subsystem,
+// so it MUST run on the UI thread; ApplyDisplaySettings calls it. True when the
+// aspect ratio changed.
+bool RefreshOutputAspect();
+
+// The aspect ratio the camera is widened to, as ApplyAspectSettings resolved
+// it; 0 when aspect_ratio is not "ultrawide" or the screen is not wider than
+// 16:9. Read by the render hook on every draw: lock-free, any thread.
+double UltrawideAspect();
+
+// Applies aspect_ratio: 16:9 with bars, a wider camera (ultrawide), an
+// aspect-correct crop (fill) or stretch, through the SDK presenter's
+// gpu.xenos.present_* settings and UltrawideAspect. Call once the SDK's
+// modules are up (App::OnInit) and again whenever aspect_ratio changes; the
+// presenter picks the new values up on the next frame. Any thread.
+void ApplyAspectSettings();
 
 // Re-applies the exclusive-fullscreen mode whenever the window (re)enters
 // fullscreen; `post_to_ui` must run the callback on the UI thread.

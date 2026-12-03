@@ -134,7 +134,12 @@ bool Database::Load(const fs::path& game_root, std::string* error) {
   if (records.empty()) {
     *error = saved_.empty() ? "Can't read " + path_.string() + "."
                             : path_.string() + " isn't a players file this editor knows.";
+    // Nothing usable: leave no half-loaded database behind (players_ indexes
+    // into saved_, so the two must go together).
     saved_.clear();
+    original_.clear();
+    players_.clear();
+    teams_.clear();
     return false;
   }
   original_ = ReadFile(fs::path(path_).concat(".orig"));

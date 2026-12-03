@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <map>
 #include <optional>
@@ -57,6 +58,32 @@ struct Item {
 
 std::vector<Choice> OnOff() { return {{"true", "On"}, {"false", "Off"}}; }
 
+// What to call a screen of this shape. There is no single "21:9": 3440x1440 is
+// 2.389, 2560x1080 is 2.370, and 32:9 panels come in 3.556 and 3.6. The name is
+// only a label; what the camera is widened to is always the measured value.
+std::string AspectName(double aspect) {
+  if (aspect > 2.20 && aspect < 2.50) return "21:9";
+  if (aspect > 3.30 && aspect < 3.80) return "32:9";
+  char text[16];
+  std::snprintf(text, sizeof(text), "%.2f:1", aspect);
+  return text;
+}
+
+// The aspect-ratio choices for the screen the game is on. "Wider camera" is only
+// offered where there is something to widen: on 16:9 it would do nothing, and
+// letting it be picked by hand is how a 21:9 screen ends up with 32:9 geometry.
+std::vector<Choice> AspectChoices() {
+  const double screen = tb2::OutputAspect();
+  std::vector<Choice> choices;
+  if (screen > 1.78) {
+    choices.push_back({"\"ultrawide\"", "Wider camera (" + AspectName(screen) + ")"});
+  }
+  choices.push_back({"\"16:9\"", "Black bars"});
+  choices.push_back({"\"fill\"", "Crop to fill"});
+  choices.push_back({"\"stretch\"", "Stretch to fill"});
+  return choices;
+}
+
 // The settings of thebigs2.toml (its template documents them), with the
 // defaults of this build and profile.
 std::vector<Item> Items() {
@@ -87,9 +114,21 @@ std::vector<Item> Items() {
        "0"},
       {"monitor", "Display", "Monitor", "Monitor to open on.", Kind::kChoice,
        {{"0", "System default"}, {"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}}, "0"},
-      {"present_letterbox", "Display", "Keep 16:9",
-       "Black bars on screens of other aspect ratios, instead of stretching.", Kind::kChoice,
-       OnOff(), "true", true},
+      {"cursor_timeout", "Display", "Mouse pointer",
+       "The game is played with a pad or the keyboard, so the pointer has nothing to do over "
+       "its own menus. Hidden when idle, it comes back the moment you move the mouse. The "
+       "settings menu you are reading takes the mouse either way: clicking a setting's right "
+       "half steps it forward, the left half back.",
+       Kind::kChoice, {{"3", "Hides when idle"}, {"0", "Always visible"}}, "3", true},
+      {"aspect_ratio", "Display", "Aspect ratio",
+       "What happens to the game's 16:9 picture on a screen of another shape. Black bars "
+       "changes nothing, like the console. Wider camera is the one for a 21:9 or 32:9 screen: "
+       "it widens the camera itself, so you see more of the field at the sides with nothing "
+       "cropped and nothing distorted (the menus and the scoreboard do come out wider); on a "
+       "16:9 or narrower screen there is nothing to widen, so it is not offered. Crop to fill "
+       "makes the picture bigger until it fills the screen and cuts off what no longer fits, "
+       "so you see less, not more. Stretch to fill distorts the picture instead.",
+       Kind::kChoice, AspectChoices(), "\"16:9\"", true},
 #if defined(_WIN32)
       {"gpu_backend", "Graphics", "Graphics API",
        "Vulkan (default; the settings here are tuned for it) or Direct3D 12 (less tested).",
@@ -590,7 +629,12 @@ class SettingsMenu final : public Dialog {
                       values_[i].empty() ? std::nullopt : std::optional<std::string>(values_[i]));
       if (item.live && !values_[i].empty()) {
         ApplySettingText(item.key, Unquote(values_[i]));
-      } else if (!item.live) {
+        // aspect_ratio drives three of the SDK presenter's settings and the
+        // camera widening.
+        if (std::string_view(item.key) == "aspect_ratio") ApplyAspectSettings();
+      } else {
+        // Not live, or live but back to automatic: the default is worked out
+        // at startup, so say so instead of applying nothing silently.
         restart.push_back(item.label);
       }
       REXLOG_INFO("Settings menu: {} = {}", item.key, values_[i].empty() ? "(automatic)" : values_[i]);

@@ -139,6 +139,17 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
     // The game reads thebigs2.toml itself (old flat names, comments kept by the settings menu).
     SetDefault("app.config_file", "");
     tb2::ApplyConfigFile(config_path_);
+    // present_allow_overscan_cutoff is the one gpu.xenos.present_* setting the SDK
+    // presenter reads once, when it is created (presenter.cpp: SetAllowOverscanCutoff),
+    // so aspect_ratio = "fill" could never switch it on afterwards. Allow the crop
+    // from here, before the presenter exists, and leave the actual decision to
+    // present_safe_area_x/_y, which the presenter does read live: at 100 it crops
+    // nothing, which is exactly what withholding the permission does.
+    SetDefault("gpu.xenos.present_allow_overscan_cutoff", "true");
+    // The game is played with a pad or the keyboard and draws its own menus, so a
+    // mouse pointer sitting on top of them is only in the way. The SDK hides an idle
+    // cursor and brings it back on the first movement; it just defaults to never.
+    SetDefault("ui.cursor_timeout", "3");
     SetDefault("app.user_root", user_root.string());
     SetDefault("app.cache_root", cache_root.string());
     SetDefault("app.log_root", log_root.string());
@@ -226,6 +237,10 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
 #if defined(TB2_RENDER_TRACE)
     TB2TraceInit(GetTitleRuntime().GetTitlePaths().game_root.Get().parent_path() / "traces");
 #endif
+
+    // How the 16:9 picture fills the screen (tb2.aspect_ratio -> the SDK
+    // presenter's gpu.xenos.present_* settings), now that its module is up.
+    tb2::ApplyAspectSettings();
 
     // Display mode from the settings file (resolution / refresh rate).
     tb2::PostToUI([] { tb2::ApplyDisplaySettings(true); });

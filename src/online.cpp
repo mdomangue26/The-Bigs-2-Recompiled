@@ -361,6 +361,11 @@ bool g_skip_empty_table = false;
 bool IsOwnIp(uint32_t ip) {
   if ((ip >> 24) == 127) return true;
   const auto fd = socket(AF_INET, SOCK_DGRAM, 0);
+#ifdef _WIN32
+  if (fd == INVALID_SOCKET) return false;
+#else
+  if (fd < 0) return false;
+#endif
   sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_addr.s_addr = htonl(ip);

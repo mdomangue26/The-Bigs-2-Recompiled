@@ -268,6 +268,11 @@ extern "C" REX_FUNC(sub_824A35D0) {
   uint32_t address = strings[index].load();
   if (!address) {
     address = tb2::GuestHeapAlloc(uint32_t(text.size() + 1));
+    if (!address) {  // guest address 0 is not ours to write
+      REXLOG_WARN("Main menu: no guest memory for the label '{}'", text);
+      ctx.r3.u64 = 0;
+      return;
+    }
     std::memcpy(GuestPtr(base, address), text.data(), text.size());
     *GuestPtr(base, address + uint32_t(text.size())) = 0;
     uint32_t expected = 0;

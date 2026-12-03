@@ -108,8 +108,32 @@ display_refresh_rate = 0
 # Monitor to open on: 0 = system default, 1 = first, 2 = second, ...
 monitor = 0
 
-# Keep the game's 16:9 picture with black bars on other aspect ratios.
-present_letterbox = true
+# Seconds before an idle mouse pointer hides; it comes back as soon as you move
+# the mouse. 0 keeps it on screen always. The game is played with a pad or the
+# keyboard, so the pointer has nothing to do over its own menus - the settings
+# menu (F4) does take the mouse: clicking a setting's right half steps it
+# forward, the left half back.
+cursor_timeout = 3
+
+# The game draws a 16:9 picture, as it did on the Xbox 360. This is what
+# happens on a screen of another shape:
+#   "16:9"      keep it, with black bars on the sides of a wider screen (21:9,
+#               32:9) or above and below a taller one. Nothing is cut off and
+#               nothing is distorted. The console's own look.
+#   "ultrawide" widen the CAMERA to the screen's shape: you see more of the
+#               field at the sides, not a bigger version of the same view.
+#               Nothing is cut off and nothing is distorted, so this is the one
+#               to pick on a 21:9 or 32:9 screen. It does nothing on 16:9 or
+#               narrower, where there is nothing to widen. The menus and the
+#               scoreboard do come out wider than on the console.
+#   "fill"      scale the picture until it fills the screen and let what no
+#               longer fits run off the edges. Nothing is distorted, but you
+#               see LESS, not more: on a 21:9 screen about an eighth of the
+#               height goes off the top and the same off the bottom, which
+#               crops the scoreboard and the pitch meter.
+#   "stretch"   fill the screen by distorting the picture (players and the ball
+#               come out too wide on a 21:9 screen).
+aspect_ratio = "16:9"
 
 @GPU_BACKEND@# --- Scaling -----------------------------------------------------------------
 # Internal render scale: 1 = 1x (the game's own 1280x720), 2 = 2x (2560x1440),
@@ -341,6 +365,33 @@ constexpr const char* kFrameRateSection = R"TOML(
 frame_rate = 30
 )TOML";
 
+// Appended to settings files written before aspect_ratio replaced
+// present_letterbox.
+constexpr const char* kAspectSection = R"TOML(
+# --- Aspect ratio ------------------------------------------------------------
+# The game draws a 16:9 picture, as it did on the Xbox 360. This is what
+# happens on a screen of another shape:
+#   "16:9"      keep it, with black bars on the sides of a wider screen (21:9,
+#               32:9) or above and below a taller one. Nothing is cut off and
+#               nothing is distorted. The console's own look.
+#   "ultrawide" widen the CAMERA to the screen's shape: you see more of the
+#               field at the sides, not a bigger version of the same view.
+#               Nothing is cut off and nothing is distorted, so this is the one
+#               to pick on a 21:9 or 32:9 screen. It does nothing on 16:9 or
+#               narrower, where there is nothing to widen. The menus and the
+#               scoreboard do come out wider than on the console.
+#   "fill"      scale the picture until it fills the screen and let what no
+#               longer fits run off the edges. Nothing is distorted, but you
+#               see LESS, not more: on a 21:9 screen about an eighth of the
+#               height goes off the top and the same off the bottom, which
+#               crops the scoreboard and the pitch meter.
+#   "stretch"   fill the screen by distorting the picture (players and the ball
+#               come out too wide on a 21:9 screen).
+# It replaces present_letterbox, which older versions had; a
+# present_letterbox = false still above counts as "stretch" until this is set.
+aspect_ratio = "16:9"
+)TOML";
+
 constexpr const char* kSteamDeckHeader = R"TOML(# Steam Deck build. These defaults are tuned for the Deck: the game renders at
 # its own 1280x720 (resolution_scale = 1), which fills the 1280x800 screen edge
 # to edge with thin bars top and bottom; host render targets (the Deck's GPU
@@ -437,25 +488,46 @@ void UpgradeConfigFile(const fs::path& config_path) {
       }
     }
   }
-  if (HasSetting(text, "frame_rate")) return;
-  // frame_rate replaces fps_60: carry an existing `fps_60 = true` over.
-  std::string section = kFrameRateSection;
-  std::string fps_60_line;
-  {
+  // The value of a top-level `key = ...` line (last one wins, trailing comment
+  // dropped), "" if the file has none.
+  auto value_of = [&text](std::string_view key) {
     std::istringstream in(text);
-    std::string line;
+    std::string line, found;
     while (std::getline(in, line)) {
-      size_t i = line.find_first_not_of(" \t");
-      if (i != std::string::npos && line.compare(i, 6, "fps_60") == 0) fps_60_line = line;
+      const size_t i = line.find_first_not_of(" \t");
+      if (i == std::string::npos || line.compare(i, key.size(), key) != 0) continue;
+      const size_t eq = line.find_first_not_of(" \t", i + key.size());
+      if (eq == std::string::npos || line[eq] != '=') continue;
+      std::string value = line.substr(eq + 1, line.find('#', eq + 1) - (eq + 1));
+      const size_t first = value.find_first_not_of(" \t\r");
+      if (first == std::string::npos) continue;
+      found = value.substr(first, value.find_last_not_of(" \t\r") - first + 1);
     }
+    return found;
+  };
+  auto append = [&](const std::string& note, const std::string& section) {
+    std::ofstream out(config_path, std::ios::binary | std::ios::app);
+    if (!out) return;
+    if (!text.empty() && text.back() != '\n') out << '\n';
+    out << "\n# Added by a newer version of the game" << note << ".\n" << section;
+    text += section;
+  };
+  if (!HasSetting(text, "frame_rate")) {
+    // frame_rate replaces fps_60: carry an existing `fps_60 = true` over.
+    std::string section = kFrameRateSection;
+    if (value_of("fps_60") == "true") {
+      section.replace(section.find("frame_rate = 30"), 15, "frame_rate = 60");
+    }
+    append(" (frame_rate replaces fps_60)", section);
   }
-  if (fps_60_line.find("true") != std::string::npos) {
-    section.replace(section.find("frame_rate = 30"), 15, "frame_rate = 60");
+  if (!HasSetting(text, "aspect_ratio")) {
+    // aspect_ratio replaces present_letterbox: letterbox off meant stretching.
+    std::string section = kAspectSection;
+    if (value_of("present_letterbox") == "false") {
+      section.replace(section.find("aspect_ratio = \"16:9\""), 21, "aspect_ratio = \"stretch\"");
+    }
+    append(" (aspect_ratio replaces present_letterbox)", section);
   }
-  std::ofstream out(config_path, std::ios::binary | std::ios::app);
-  if (!out) return;
-  if (!text.empty() && text.back() != '\n') out << '\n';
-  out << "\n# Added by a newer version of the game (frame_rate replaces fps_60).\n" << section;
 }
 
 }  // namespace
@@ -840,13 +912,15 @@ bool ExtractIso(const fs::path& iso, const fs::path& dest,
       error = "cancelled";
       return false;
     }
-    if (!read) {
-      error = "Could not read " + rel.string() + " from the disc image";
+    // A failed write stops ReadNode too (its callback returns out's state), so
+    // check the write first or a full disk reads as a damaged disc image.
+    if (!out) {
+      error = "Failed writing " + (partial / rel).string() + "\n(disk full or no permission?)";
       fs::remove_all(partial, ec);
       return false;
     }
-    if (!out) {
-      error = "Failed writing " + (partial / rel).string() + "\n(disk full or no permission?)";
+    if (!read) {
+      error = "Could not read " + rel.string() + " from the disc image";
       fs::remove_all(partial, ec);
       return false;
     }
@@ -914,9 +988,20 @@ void ApplyExclusiveMode(SDL_Window* win) {
 
 std::function<void(std::function<void()>)> g_post_to_ui;
 
+// The shape of what the game presents into. Written on the UI thread by
+// RefreshOutputAspect.
+std::atomic<double> g_output_aspect{0.0};
+
+// The aspect ratio the camera is being widened to, 0 when it is not. Resolved by
+// ApplyAspectSettings, read by the render hook on guest threads every draw.
+std::atomic<double> g_ultrawide{0.0};
+
 bool DisplayEventWatch(void*, SDL_Event* e) {
+  // PIXEL_SIZE_CHANGED is in here for aspect_ratio = "ultrawide": a resized
+  // window changes the shape the camera has to be widened to.
   if (e->type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN ||
-      e->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) {
+      e->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED ||
+      e->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
     if (g_post_to_ui) g_post_to_ui([] { ApplyDisplaySettings(false); });
   }
   return true;
@@ -924,27 +1009,158 @@ bool DisplayEventWatch(void*, SDL_Event* e) {
 
 }  // namespace
 
+// The window's own pixels once it exists; before that, whatever the game is about
+// to present into, so the automatic mode is already right on the first frame.
+// display_resolution only counts when it is actually used: borderless fullscreen
+// ignores it and takes the desktop's mode, and reading it there would report 16:9
+// on an ultrawide desktop and switch the widening off without a word.
+bool RefreshOutputAspect() {
+  int w = 0, h = 0;
+  double aspect = 0.0;
+  const bool borderless = SettingText("ui.fullscreen") == "true" &&
+                          SettingText("ui.fullscreen_exclusive") != "true";
+  if (SDL_Window* win = GameWindow(); win && SDL_GetWindowSizeInPixels(win, &w, &h) && h > 0) {
+    aspect = double(w) / double(h);
+  } else if (!borderless && ParseResolution(w, h) && h > 0) {
+    aspect = double(w) / double(h);
+  } else if (const SDL_DisplayMode* d = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+             d && d->h > 0) {
+    aspect = double(d->w) / double(d->h);
+  }
+  if (aspect <= 0.0) return false;
+  const double before = g_output_aspect.exchange(aspect);
+  return std::fabs(before - aspect) > 0.001;
+}
+
 void ApplyDisplaySettings(bool startup) {
-  SDL_Window* win = GameWindow();
-  if (!win) return;
-  // SDL keeps the exclusive mode with the window and uses it whenever the
-  // window is fullscreen, so this is safe while a fullscreen switch is pending.
-  if (SettingText("ui.fullscreen") == "true" ||
-      (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN)) {
-    ApplyExclusiveMode(win);
-  } else if (startup) {
-    int w = 0, h = 0;
-    if (ParseResolution(w, h)) {
-      SDL_SetWindowSize(win, w, h);
-      REXLOG_INFO("Window size {}x{}", w, h);
-      SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+  if (SDL_Window* win = GameWindow()) {
+    // SDL keeps the exclusive mode with the window and uses it whenever the
+    // window is fullscreen, so this is safe while a fullscreen switch is pending.
+    if (SettingText("ui.fullscreen") == "true" ||
+        (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN)) {
+      ApplyExclusiveMode(win);
+    } else if (startup) {
+      int w = 0, h = 0;
+      if (ParseResolution(w, h)) {
+        SDL_SetWindowSize(win, w, h);
+        REXLOG_INFO("Window size {}x{}", w, h);
+        SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+      }
     }
   }
+  // Now that the mode is settled: the output's shape is what aspect_ratio =
+  // "ultrawide" widens the camera to, and this is the UI thread, where SDL's
+  // video calls belong.
+  if (RefreshOutputAspect() || startup) ApplyAspectSettings();
 }
 
 void InstallDisplayWatch(std::function<void(std::function<void()>)> post_to_ui) {
   g_post_to_ui = std::move(post_to_ui);
   SDL_AddEventWatch(DisplayEventWatch, nullptr);
+}
+
+// --- Aspect ratio -----------------------------------------------------------
+//
+// The game draws a 16:9 picture (1280x720 guest, scaled by resolution_scale).
+// What happens on a screen of another shape is the SDK presenter's to decide,
+// through three of its settings (gpu.xenos.present_*):
+//
+//   present_letterbox            keep the picture's aspect ratio (bars) or
+//                                stretch it to the window.
+//   present_allow_overscan_cutoff  may the presenter crop the picture at all.
+//   present_safe_area_x / _y     the percentage of the picture's width /
+//                                height that must stay visible when it does.
+//
+// The presenter only ever crops as much as it needs: it scales the picture so
+// the window's wider side is filled exactly and lets the rest run off the
+// edges, and falls back to bars as soon as that would cut into the safe area.
+// So a low safe area means "fill the screen, keep the shape, cut off what
+// doesn't fit" - Vert- on a 21:9 screen, Hor- on a 4:3 one - and 100 means
+// "never crop". 50 is low enough for every display up to 32:9 (a 21:9 screen
+// crops about an eighth of the height at the top and the same at the bottom)
+// and stays within the range the setting documents, so the fill mode uses it
+// rather than a number worked out from the window size.
+//
+// None of this widens the game's field of view: a 21:9 screen shows the same
+// scene filling the screen, not more of it at the sides. "ultrawide" is what
+// does that, by widening the camera itself (render_tweaks.cpp); here it only
+// resolves the aspect ratio to widen to and presents the result stretched.
+
+namespace {
+
+constexpr const char* kSafeAreaFill = "50";
+constexpr const char* kSafeAreaKeepAll = "100";
+
+// present_letterbox = false in a settings file written before aspect_ratio
+// existed means "stretch". Read once, before ApplyAspectSettings overrides it.
+bool LegacyStretch() {
+  static const bool stretch = SettingText("gpu.xenos.present_letterbox") == "false";
+  return stretch;
+}
+
+}  // namespace
+
+double OutputAspect() {
+  return g_output_aspect.load();
+}
+
+// Narrower than about 16:9 means there is nothing to widen: the game already
+// draws 16:9, so aspect_ratio's bars or crop are the right answer there.
+constexpr double kUltrawideFloor = 1.78;
+
+double UltrawideAspect() {
+  return g_ultrawide.load(std::memory_order_relaxed);
+}
+
+void ApplyAspectSettings() {
+  const bool legacy_stretch = LegacyStretch();  // before the resolution below
+  std::string mode = Settings().aspect_ratio.Get();
+  if (Settings().aspect_ratio.GetLayer() == rex::SettingLayer::kDefault && legacy_stretch) {
+    mode = "stretch";
+  }
+
+  // "ultrawide" is the one setting a player picks; everything it needs is worked
+  // out here, once, rather than in the render hook on every draw. It widens the
+  // camera (the hook reads g_ultrawide) and presents stretched, because a widened
+  // frame is anamorphic and the stretch is what brings it back to shape.
+  double widen = 0.0;
+  if (mode == "ultrawide") {
+    // It needs the shape of the output, and only the UI thread can read that;
+    // RefreshOutputAspect calls back here as soon as it has.
+    if (OutputAspect() <= 0.0) return;
+    const double fixed = Settings().ultrawide_aspect.Get();
+    const double target = fixed > 1.0 ? fixed : OutputAspect();
+    if (target > kUltrawideFloor) {
+      widen = target;
+      mode = "stretch";
+      REXLOG_INFO("Aspect ratio: ultrawide, camera widened to {:.5f} (screen {:.5f})", target,
+                  OutputAspect());
+    } else {
+      REXLOG_INFO("Aspect ratio: ultrawide, but the screen is {:.5f}, 16:9 or narrower, so "
+                  "there is nothing to widen; keeping 16:9",
+                  OutputAspect());
+      mode = "16:9";
+    }
+  }
+  g_ultrawide.store(widen, std::memory_order_relaxed);
+
+  const bool stretch = mode == "stretch";
+  const bool fill = mode == "fill";
+  if (!stretch && !fill && mode != "16:9") {
+    REXLOG_WARN("aspect_ratio = \"{}\" is not one of \"16:9\", \"ultrawide\", \"fill\", "
+                "\"stretch\"; keeping 16:9",
+                mode);
+  }
+  // present_allow_overscan_cutoff is not set here: the presenter captures it when it
+  // is created, long before this runs, so main.cpp allows it up front and the safe
+  // area is what actually decides. 100 crops nothing.
+  ApplySettingText("gpu.xenos.present_letterbox", stretch ? "false" : "true");
+  ApplySettingText("gpu.xenos.present_safe_area_x", fill ? kSafeAreaFill : kSafeAreaKeepAll);
+  ApplySettingText("gpu.xenos.present_safe_area_y", fill ? kSafeAreaFill : kSafeAreaKeepAll);
+  REXLOG_INFO("Aspect ratio: {}", stretch ? "stretched to the window"
+                                          : fill ? "filling the screen, 16:9 kept, cropped as "
+                                                   "much as the screen's shape needs"
+                                                 : "16:9 with bars");
 }
 
 }  // namespace tb2

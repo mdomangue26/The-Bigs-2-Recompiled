@@ -32,6 +32,18 @@ class GameSettings final : public rex::SettingOwner {
   REX_SETTING(rex::f64, display_refresh_rate, 0.0,
               "Monitor refresh rate in Hz for exclusive fullscreen; 0 = desktop rate",
               rex::Range{0.0, 1000.0});
+  REX_SETTING(rex::f64, ultrawide_aspect, -1.0,
+              "Advanced, only read when aspect_ratio = \"ultrawide\": the aspect ratio to "
+              "widen the camera to. -1 = the screen's own, which is what you want; a fixed "
+              "value such as 2.38889 (21:9) only for a screen whose shape cannot be read",
+              rex::Range{-1.0, 4.0});
+  REX_SETTING(std::string, aspect_ratio, "16:9",
+              "What happens to the game's 16:9 picture on a screen of another shape: '16:9' "
+              "keeps it with black bars, 'ultrawide' widens the camera to the screen's shape so "
+              "more of the field is visible (21:9, 32:9; nothing cropped or distorted), 'fill' "
+              "scales it until it fills the screen and crops what no longer fits, 'stretch' "
+              "fills the screen by distorting the picture",
+              rex::Allowed{"16:9", "ultrawide", "fill", "stretch"});
 
   // Graphics. resolution_scale sets gpu.resolution_scale_x and _y; 0 keeps the profile's.
   REX_SETTING(rex::i32, resolution_scale, 0,

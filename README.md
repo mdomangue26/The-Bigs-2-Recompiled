@@ -15,6 +15,10 @@ it yourself, see **[Building](docs/BUILDING.md)**.
   Apple Silicon Macs (**experimental**, see [Mac](#mac)).
 - **Sharper picture**: renders at 2x (1440p) by default, with 1x and 3x (4K)
   available.
+- **Ultrawide screens**: `aspect_ratio = "ultrawide"` (settings menu: *Aspect
+  ratio* -> *Wider camera*) widens the camera itself on a 21:9 or 32:9 screen,
+  so you see more of the field at the sides with nothing cropped or distorted.
+  See [Ultrawide screens](#ultrawide-screens).
 - **Experimental 60 fps** in matches (the original runs matches at 30).
 - **Steam Deck build** with Deck-tuned defaults; works in Game Mode.
 - **Setup screen** on first launch: pick your disc image and it's extracted
@@ -154,13 +158,34 @@ hand: every setting is listed in it with an explanation. The main ones:
 | `display_resolution` | `"desktop"` | Window size or fullscreen mode, e.g. `"1920x1080"` |
 | `resolution_scale` | `2` (Mac, Deck: `1`) | Render scale: `1` = 720p, `2` = 1440p, `3` = 4K |
 | `frame_rate` | `30` | `60` for 60 fps in matches (**experimental**; use with `resolution_scale = 1`) |
-| `present_letterbox` | `true` | Keep 16:9 with black bars |
+| `aspect_ratio` | `"16:9"` | On a screen that isn't 16:9: `"ultrawide"` widens the camera (21:9, 32:9), `"fill"` crops to fill, `"stretch"` distorts to fill |
 | `mnk_mode` | `true` | Keyboard plays as player 1 |
 | `online_name` | your user name | Online player name (the ONLINE screen saves it) |
 | `online_host` | | The host's address you last joined |
 
 Delete the file to get a fresh one with the defaults. For one run, any setting
 can also be given on the command line, as `--name=value`.
+
+### Ultrawide screens
+
+The game itself draws a 16:9 picture, so by default a 21:9 or 32:9 screen gets
+black bars at the sides. `aspect_ratio` decides what happens instead:
+
+| `aspect_ratio` | On a 21:9 screen |
+|---|---|
+| `"16:9"` (default) | The picture as the game draws it, black bars at the sides. Nothing lost, nothing distorted. |
+| `"ultrawide"` | **The camera itself is widened** to the screen's shape: you see more of the field at the sides, with nothing cropped and nothing distorted (on a 3440x1440 screen the horizontal field of view goes from 72.7 to 89.4 degrees). The menus and the scoreboard come out wider than on the console. On a 16:9 or narrower screen there is nothing to widen, so the settings menu doesn't offer it. |
+| `"fill"` | The picture is scaled up until it fills the screen and the parts that no longer fit run off the top and the bottom. Nothing is stretched, but you see less, not more: about an eighth of the height goes off each edge, which crops the scoreboard and the pitch meter. On a 16:10 or 4:3 screen the sides are cropped instead. |
+| `"stretch"` | The picture is stretched to the whole screen. Everything comes out too wide. |
+
+`"ultrawide"` widens to the screen's measured shape, so the same setting is
+right on a 2560x1080, a 3440x1440 or a 32:9 screen. `ultrawide_aspect` (not in
+the settings menu) can fix a value for a screen whose shape can't be read.
+
+It applies at once, so you can switch between them in the settings menu and
+keep the one you like. `aspect_ratio` replaces the older `present_letterbox`; a
+settings file that still has `present_letterbox = false` keeps stretching until
+`aspect_ratio` is set.
 
 ## Steam Deck
 
