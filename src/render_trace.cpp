@@ -17,20 +17,11 @@
 #include <unistd.h>
 #endif
 
-#include <fmt/format.h>
+#include <format>
 
-#include <rex/cvar.h>
-#include <rex/logging.h>
-#include <rex/ui/keybinds.h>
+#include <rex/logging/log_category.h>
 
-REXCVAR_DEFINE_INT32(trace_frames, 1, "The Bigs 2/Debug",
-                     "Frames recorded per render trace (F8)");
-REXCVAR_DEFINE_DOUBLE(trace_max_seconds, 5.0, "The Bigs 2/Debug",
-                      "Stop a render trace after this long even if no frame ended");
-REXCVAR_DEFINE_BOOL(trace_at_start, false, "The Bigs 2/Debug",
-                    "Start recording a render trace at launch (boot sequence)");
-REXCVAR_DEFINE_STRING(trace_frame_marker, "823BA340", "The Bigs 2/Debug",
-                      "Guest function whose call ends a frame (the D3D swap)");
+#include "game_settings.h"
 
 namespace {
 
@@ -72,9 +63,9 @@ std::string RangeOf(uint32_t index) {
 void WriteTrace() {
   std::error_code ec;
   std::filesystem::create_directories(g_out_dir, ec);
-  const auto path = g_out_dir / fmt::format("render_trace_{:03}.txt", ++g_trace_serial);
+  const auto path = g_out_dir / std::format("render_trace_{:03}.txt", ++g_trace_serial);
   std::ofstream out(path);
-  out << fmt::format("# The Bigs 2 render trace: {} frame(s), {} calls{}, {} thread(s)\n",
+  out << std::format("# The Bigs 2 render trace: {} frame(s), {} calls{}, {} thread(s)\n",
                      g_frame, g_events.size(), g_events.size() >= kMaxEvents ? " (truncated)" : "",
                      g_threads.size());
 
@@ -89,19 +80,19 @@ void WriteTrace() {
 
   out << "\n## functions (range, address, calls, call sites as return address x count)\n";
   for (uint32_t i : order) {
-    out << fmt::format("{:<10} {:08X} {:>8}", RangeOf(i), tb2_trace_entries[i].address,
+    out << std::format("{:<10} {:08X} {:>8}", RangeOf(i), tb2_trace_entries[i].address,
                        g_counts[i]);
     auto& s = sites[i];
     std::sort(s.begin(), s.end(), [](auto& a, auto& b) { return a.second > b.second; });
     for (size_t k = 0; k < s.size() && k < 12; ++k)
-      out << fmt::format("  {:08X}x{}", s[k].first, s[k].second);
-    if (s.size() > 12) out << fmt::format("  (+{} more)", s.size() - 12);
+      out << std::format("  {:08X}x{}", s[k].first, s[k].second);
+    if (s.size() > 12) out << std::format("  (+{} more)", s.size() - 12);
     out << '\n';
   }
 
   out << "\n## sequence (frame, thread, range, function, return address)\n";
   for (const Event& e : g_events) {
-    out << fmt::format("{} t{} {:<10} {:08X} {:08X}\n", e.frame, e.thread, RangeOf(e.index),
+    out << std::format("{} t{} {:<10} {:08X} {:08X}\n", e.frame, e.thread, RangeOf(e.index),
                        tb2_trace_entries[e.index].address, e.lr);
   }
   REXLOG_INFO("[trace] wrote {} ({} calls)", path.string(), g_events.size());
@@ -113,7 +104,7 @@ void BeginCapture() {
   g_counts.assign(tb2_trace_count, 0);
   g_threads.clear();
   g_frame = 0;
-  g_frames_left = std::max(1, REXCVAR_GET(trace_frames));
+  g_frames_left = std::max(1, tb2::Settings().trace_frames.Get());
   g_capture_start = std::chrono::steady_clock::now();
   g_state.store(State::kCapturing);
 }
@@ -134,6 +125,10 @@ void OnSigUsr2(int) { g_signal.store(true); }
 #endif
 
 }  // namespace
+
+void TB2TraceArm() { Arm(); }
+
+uint32_t TB2TraceIndex(uint32_t address) { return FindIndex(address); }
 
 void TB2TraceHit(uint32_t index, uint64_t lr) {
   State state = g_state.load(std::memory_order_relaxed);
@@ -164,14 +159,13 @@ void TB2TraceHit(uint32_t index, uint64_t lr) {
 
 void TB2TraceInit(const std::filesystem::path& out_dir) {
   g_out_dir = out_dir;
-  g_marker_index = FindIndex(uint32_t(std::stoul(REXCVAR_GET(trace_frame_marker), nullptr, 16)));
-  REXLOG_INFO("[trace] {} functions wrapped; F8 records {} frame(s) to {}", tb2_trace_count,
-              REXCVAR_GET(trace_frames), out_dir.string());
-  rex::ui::RegisterBind("bind_render_trace", "F8", "Record a render trace", Arm);
+  g_marker_index = FindIndex(uint32_t(std::stoul(tb2::Settings().trace_frame_marker.Get(), nullptr, 16)));
+  REXLOG_INFO("[trace] {} functions wrapped; {} records {} frame(s) to {}", tb2_trace_count,
+              tb2::Settings().bind_render_trace.Get(), tb2::Settings().trace_frames.Get(), out_dir.string());
 #if !defined(_WIN32)
   std::signal(SIGUSR2, OnSigUsr2);
 #endif
-  if (REXCVAR_GET(trace_at_start)) {
+  if (tb2::Settings().trace_at_start.Get()) {
     std::lock_guard lock(g_mutex);
     BeginCapture();
     REXLOG_INFO("[trace] recording from launch");
@@ -188,7 +182,7 @@ void TB2TraceInit(const std::filesystem::path& out_dir) {
         const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                                           g_capture_start).count();
         if (g_state.load() == State::kCapturing &&
-            (secs >= REXCVAR_GET(trace_max_seconds) || g_events.size() >= kMaxEvents)) {
+            (secs >= tb2::Settings().trace_max_seconds.Get() || g_events.size() >= kMaxEvents)) {
           REXLOG_INFO("[trace] stopping after {:.1f} s / {} calls ({} frame(s) seen)", secs,
                       g_events.size(), g_frame);
           WriteTrace();

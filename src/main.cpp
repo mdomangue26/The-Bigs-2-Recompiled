@@ -284,6 +284,11 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
       tb2::ToggleSettingsMenu();
     } else if (event.key == rex::VirtualKey::kF9) {
       TB2_RenderDocCaptureKey();
+#if defined(TB2_RENDER_TRACE)
+    } else if (matches(tb2::Settings().bind_render_trace.Get())) {
+      event.handled = true;
+      TB2TraceArm();
+#endif
     }
   }
 

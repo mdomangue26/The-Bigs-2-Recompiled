@@ -30,6 +30,7 @@
 
 #include "guest_memory.h"
 #include "settings.h"
+#include "trace_hook.h"
 
 namespace {
 
@@ -54,10 +55,9 @@ bool IsBink(uint8_t* base, uint32_t name_addr) {
 
 }  // namespace
 
-// CreateFileA lies in the D3D range the render trace build wraps itself.
-#if !defined(TB2_RENDER_TRACE)
 extern "C" REX_FUNC(__imp__sub_823A65C8);
 extern "C" REX_FUNC(sub_823A65C8) {
+  TB2_TRACE_HOOKED(0x823A65C8);
   const bool bink = IsBink(base, ctx.r3.u32);
   __imp__sub_823A65C8(ctx, base);
   if (!bink || ctx.r3.u32 == kInvalidHandle) return;
@@ -71,7 +71,6 @@ extern "C" REX_FUNC(sub_823A65C8) {
     tb2::SetVideoPlaying(true);  // under the lock: see the delayed end below
   }
 }
-#endif
 
 extern "C" REX_FUNC(__imp__sub_823A63B8);
 extern "C" REX_FUNC(sub_823A63B8) {

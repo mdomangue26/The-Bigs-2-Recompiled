@@ -36,6 +36,7 @@
 #include "app_services.h"
 #include "game_settings.h"
 #include "guest_memory.h"
+#include "trace_hook.h"
 
 namespace tb2::online {
 namespace {
@@ -704,6 +705,7 @@ extern "C" REX_FUNC(sub_823F7AA0) {
 // 1795 and are left alone.
 extern "C" REX_FUNC(__imp__sub_823CDD10);
 extern "C" REX_FUNC(sub_823CDD10) {
+  TB2_TRACE_HOOKED(0x823CDD10);
   if (Active() && ctx.r4.u32) {
     uint8_t* p = GuestPtr(base, ctx.r4.u32 + 2);  // sin_port
     const uint16_t port = uint16_t(p[0] << 8 | p[1]);

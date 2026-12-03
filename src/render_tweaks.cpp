@@ -26,12 +26,14 @@
 #include "game_settings.h"
 #include "guest_memory.h"
 #include "settings.h"
+#include "trace_hook.h"
 
 // tb2.scene_msaa: main scene 4x MSAA as on the Xbox 360, or none (no 3-tile rendering either).
 // Which EDRAM emulation path the GPU emulation uses is logged by the SDK ("EDRAM path: ...").
 
 extern "C" REX_FUNC(__imp__sub_82491BF8);
 extern "C" REX_FUNC(sub_82491BF8) {
+  TB2_TRACE_HOOKED(0x82491BF8);
   if (!tb2::Settings().scene_msaa.Get() && ctx.r5.u32 > 1) {
     REXLOG_INFO("[render] entry {}: predicated tiling ({} tiles) off", ctx.r4.u32, ctx.r5.u32);
     ctx.r5.u64 = 0;
@@ -41,6 +43,7 @@ extern "C" REX_FUNC(sub_82491BF8) {
 
 extern "C" REX_FUNC(__imp__sub_82491CB8);
 extern "C" REX_FUNC(sub_82491CB8) {
+  TB2_TRACE_HOOKED(0x82491CB8);
   if (!tb2::Settings().scene_msaa.Get() && ctx.r5.u32 != 0) {
     REXLOG_INFO("[render] entry {}: multisample type {} -> none", ctx.r4.u32, ctx.r5.u32);
     ctx.r5.u64 = 0;
@@ -115,6 +118,7 @@ static bool FirstSighting(uint64_t key) {
 
 extern "C" REX_FUNC(__imp__sub_823BC810);
 extern "C" REX_FUNC(sub_823BC810) {
+  TB2_TRACE_HOOKED(0x823BC810);
   const double target = tb2::UltrawideAspect();  // 0 = off
   const uint32_t count = ctx.r6.u32, data = ctx.r5.u32;
   // The camera matrix always arrives in register c0, measured at run time.
@@ -230,6 +234,7 @@ extern "C" REX_FUNC(sub_823BC810) {
 
 extern "C" REX_FUNC(__imp__sub_823BC8E8);
 extern "C" REX_FUNC(sub_823BC8E8) {
+  TB2_TRACE_HOOKED(0x823BC8E8);
   if (ctx.r4.u32 == 65 && ctx.r6.u32 == 4) {
     auto at = [&](uint32_t i) {
       return GuestPtr(base, ctx.r5.u32 + i * 4);

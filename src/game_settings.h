@@ -78,6 +78,7 @@ class GameSettings final : public rex::SettingOwner {
   REX_SETTING(bool, trace_at_start, false, "Render trace build: trace from the first frame");
   REX_SETTING(std::string, trace_frame_marker, "823BA340",
               "Render trace build: the function that starts a frame");
+  REX_SETTING(std::string, bind_render_trace, "F8", "Render trace build: key that records a trace");
 };
 
 // The game's settings. Valid for the life of the program.

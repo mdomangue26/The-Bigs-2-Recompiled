@@ -38,6 +38,7 @@ constexpr std::pair<std::string_view, std::string_view> kFlatNames[] = {
     {"trace_max_seconds", "tb2.trace_max_seconds"},
     {"trace_at_start", "tb2.trace_at_start"},
     {"trace_frame_marker", "tb2.trace_frame_marker"},
+    {"bind_render_trace", "tb2.bind_render_trace"},
     // The SDK's, under their old names.
     {"gpu_backend", "gpu.driver"},
     {"anisotropic_override", "gpu.anisotropic_override"},

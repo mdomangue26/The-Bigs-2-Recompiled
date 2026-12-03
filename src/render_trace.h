@@ -21,5 +21,12 @@ extern const char* const tb2_trace_range_names[];
 
 void TB2TraceHit(uint32_t index, uint64_t lr);
 
-// Registers the F8 bind / SIGUSR2 and sets where traces are written.
+// Sets where traces are written and installs SIGUSR2 (Linux).
 void TB2TraceInit(const std::filesystem::path& out_dir);
+
+// Records the next frame(s): tb2.bind_render_trace (F8), handled in main.cpp.
+void TB2TraceArm();
+
+// The table index of a traced function, UINT32_MAX if it isn't one. For hooks
+// in the traced ranges, which the generator doesn't wrap (see trace_hook.h).
+uint32_t TB2TraceIndex(uint32_t address);

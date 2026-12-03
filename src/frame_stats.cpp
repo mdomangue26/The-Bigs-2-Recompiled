@@ -33,6 +33,7 @@
 #include <rex/ppc/recompiled_code.h>
 
 #include "game_settings.h"
+#include "trace_hook.h"
 
 namespace {
 
@@ -210,9 +211,9 @@ void OnSwap() {
 
 }  // namespace
 
-#if !defined(TB2_RENDER_TRACE)  // the trace build wraps every D3D function itself
 extern "C" REX_FUNC(__imp__sub_823BA340);
 extern "C" REX_FUNC(sub_823BA340) {
+  TB2_TRACE_HOOKED(0x823BA340);
   OnSwap();
   __imp__sub_823BA340(ctx, base);
   OnSwapReturn();
@@ -227,6 +228,7 @@ extern "C" REX_FUNC(sub_823BA340) {
 // keep waiting: sleep a little before the next poll.
 extern "C" REX_FUNC(__imp__sub_823B3310);
 extern "C" REX_FUNC(sub_823B3310) {
+  TB2_TRACE_HOOKED(0x823B3310);
   __imp__sub_823B3310(ctx, base);
   const int32_t sleep_us = tb2::Settings().gpu_wait_sleep_us.Get();
   if (ctx.r3.u32 != 0 && sleep_us > 0) {
@@ -238,7 +240,6 @@ extern "C" REX_FUNC(sub_823B3310) {
     throw rex::ThreadStop{};
   }
 }
-#endif
 
 // ---------------------------------------------------------------------------
 // sub_823B9CB8: the XDK D3D library queues a flip for the vblank handler.
@@ -251,9 +252,9 @@ extern "C" REX_FUNC(sub_823B3310) {
 // (slower in transitions); at 2x the FSI path is GPU-bound at ~53 fps.
 // tb2.frame_rate; the older tb2.fps_60 (true = frame_rate 60) is still honoured.
 
-#if !defined(TB2_RENDER_TRACE)  // the trace build wraps every D3D function itself
 extern "C" REX_FUNC(__imp__sub_823B9CB8);
 extern "C" REX_FUNC(sub_823B9CB8) {
+  TB2_TRACE_HOOKED(0x823B9CB8);
   const uint32_t arg = ctx.r3.u32;
   const uint32_t interval = (arg >> 8) & 0xF;
   static std::atomic<uint32_t> last_interval{~0u};
@@ -267,4 +268,3 @@ extern "C" REX_FUNC(sub_823B9CB8) {
   }
   [[clang::musttail]] return __imp__sub_823B9CB8(ctx, base);
 }
-#endif
