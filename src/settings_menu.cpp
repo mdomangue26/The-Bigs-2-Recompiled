@@ -15,6 +15,7 @@
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
+#include <imgui_internal.h>  // SetFocusID, NavMoveRequestCancel
 
 #include <rex/hid/input_system.h>
 #include <rex/logging/log_category.h>
@@ -33,6 +34,7 @@ namespace fs = std::filesystem;
 
 // The tab after the settings' sections (player_editor.h).
 constexpr std::string_view kPlayersTab = "Edit Player";
+constexpr const char* kNoHelp = "Pick a setting to see what it does.";
 
 // A value a setting can take: its TOML literal (empty: automatic, the line
 // commented out) and how the menu shows it.
@@ -287,7 +289,6 @@ class SettingsMenu final : public Dialog {
       tabs.insert(at == tabs.end() ? at : at + 1, kPlayersTab);
     }
     const int tab_count = int(tabs.size());
-    const bool players_tab = tabs[tab_] == kPlayersTab;
     if (!typing) {
       if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false))
         SelectTab((tab_ + tab_count - 1) % tab_count);
@@ -295,6 +296,9 @@ class SettingsMenu final : public Dialog {
           ImGui::IsKeyPressed(ImGuiKey_PageDown, false))
         SelectTab((tab_ + 1) % tab_count);
     }
+    // After the switch: decided before it, the frame that left the player editor
+    // drew the editor once more and used up the new tab's first-row focus.
+    const bool players_tab = tabs[tab_] == kPlayersTab;
 
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(io.DisplaySize);
@@ -315,7 +319,24 @@ class SettingsMenu final : public Dialog {
     const float height = std::min(660.0f * s, io.DisplaySize.y * 0.96f);
     const float x0 = (io.DisplaySize.x - width) * 0.5f, x1 = x0 + width;
     const float top = (io.DisplaySize.y - height) * 0.5f, bottom = top + height;
-    const float title_h = 56 * s, tabs_h = 40 * s, footer_h = 40 * s, help_h = 88 * s;
+    const float title_h = 56 * s, tabs_h = 40 * s, footer_h = 40 * s;
+    // The help box is as tall as the longest description on this tab needs (so it
+    // doesn't jump from row to row), and at least as tall as what was shown last
+    // frame (the player editor's help changes as you move). 44 = the box's top
+    // margin plus the save message line under the text.
+    ImFont* help_font = th::Font(th::Face::kText, 21 * s);
+    const float help_wrap = width - 44 * s;  // the box's inner width, as drawn below
+    auto help_height = [&](const char* text) {
+      return help_font->CalcTextSizeA(21 * s, FLT_MAX, help_wrap, text).y;
+    };
+    float help_text_h = std::max(last_help_text_h_, help_height(kNoHelp));
+    if (!players_tab) {
+      for (const Item& item : items_) {
+        if (item.help && std::string_view(item.section) == tabs[tab_])
+          help_text_h = std::max(help_text_h, help_height(item.help));
+      }
+    }
+    const float help_h = std::min(std::max(88 * s, help_text_h + 44 * s), height * 0.4f);
 
     // Title band.
     th::DrawTitleBand(dl, ImVec2(x0 - 14 * s, top), ImVec2(x0 + 400 * s, top + title_h), s);
@@ -413,15 +434,17 @@ class SettingsMenu final : public Dialog {
                             th::kNavy, 3 * s);
           th::DrawLabel(rl, th::Face::kText, 16 * s, ImVec2(lx + 5 * s, ty), th::kGold, tag);
         }
-        if (first_frame_ && first) {  // start on the first setting
-          ImGui::SetKeyboardFocusHere();
-          first_frame_ = false;
-        }
+        // Start on the first setting: focused once it is drawn (FocusFirstRow),
+        // not with SetKeyboardFocusHere, which activates the item - a text field
+        // would start typing - and could lose to a pending ImGui nav move.
+        const bool focus_first = first_frame_ && first;
+        if (focus_first) first_frame_ = false;
         first = false;
         bool focused = false;
         if (item.kind == Kind::kChoice) {
           const bool pressed =
               ImGui::InvisibleButton("##row", ImVec2(w, row_h), ImGuiButtonFlags_EnableNav);
+          if (focus_first) FocusLastItem();
           focused = ImGui::IsItemFocused();
           int step = 0;
           if (pressed)  // click on the left arrow: back, else forward
@@ -484,6 +507,7 @@ class SettingsMenu final : public Dialog {
           char buffer[256] = {};
           text.copy(buffer, sizeof(buffer) - 1);
           if (ImGui::InputText("##text", buffer, sizeof(buffer))) values_[i] = QuoteConfigString(buffer);
+          if (focus_first) FocusLastItem();  // selected, not typing: A / Enter / a click starts that
           focused = ImGui::IsItemFocused() || ImGui::IsItemActive();
           ImGui::PopStyleVar(2);
           ImGui::PopStyleColor(4);
@@ -506,12 +530,14 @@ class SettingsMenu final : public Dialog {
     {
       const ImVec2 h0(x0 + 10 * s, panel_bottom - help_h - 4 * s), h1(x1 - 10 * s, panel_bottom - 8 * s);
       dl->AddRectFilled(h0, h1, IM_COL32(12, 18, 38, 238), 3 * s);
-      ImFont* font = th::Font(th::Face::kText, 21 * s);
-      const float wrap = h1.x - h0.x - 24 * s;
-      const char* text = help ? help : "Pick a setting to see what it does.";
+      ImFont* font = help_font;
+      const float wrap = help_wrap;
+      const char* text = help ? help : kNoHelp;
       dl->AddText(font, 21 * s, ImVec2(h0.x + 12 * s, h0.y + 8 * s), th::kWhite, text, nullptr, wrap);
+      // The tallest so far on the player editor, so its box grows but never jumps back.
+      last_help_text_h_ = players_tab ? std::max(last_help_text_h_, help_height(text)) : 0;
       if (!message_.empty()) {  // under the help text
-        const float help_bottom = h0.y + 8 * s + font->CalcTextSizeA(21 * s, FLT_MAX, wrap, text).y;
+        const float help_bottom = h0.y + 8 * s + help_height(text);
         dl->AddText(font, 19 * s, ImVec2(h0.x + 12 * s, std::max(help_bottom + 4 * s, h1.y - 27 * s)),
                     th::kGold, message_.c_str(), nullptr, wrap);
       }
@@ -606,11 +632,22 @@ class SettingsMenu final : public Dialog {
     return c.label + (c.literal == item.default_literal ? " (default)" : "");
   }
 
+  // Gives the item just drawn the menu's focus (the gold band) without
+  // activating it.
+  static void FocusLastItem() {
+    ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
+    ImGui::SetNavCursorVisibleAfterMove();
+  }
+
   void SelectTab(int tab) {
     if (tab == tab_) return;
     tab_ = tab;
     first_frame_ = true;  // focus its first setting
     focused_row_ = 0;
+    // PageUp / PageDown switch tabs here, but ImGui also takes them as "move a
+    // page" and would score that move against the new tab's rows this frame,
+    // landing the focus a page down instead of on the first setting.
+    ImGui::NavMoveRequestCancel();
   }
 
   void Save() {
@@ -654,6 +691,7 @@ class SettingsMenu final : public Dialog {
   std::string message_;
   PlayerEditor players_;
   std::string player_help_;
+  float last_help_text_h_ = 0;  // the player editor's help text, last frame
   bool first_frame_ = true;
   bool typing_was_active_ = false;
   int tab_ = 0;
