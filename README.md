@@ -182,6 +182,11 @@ black bars at the sides. `aspect_ratio` decides what happens instead:
 right on a 2560x1080, a 3440x1440 or a 32:9 screen. `ultrawide_aspect` (not in
 the settings menu) can fix a value for a screen whose shape can't be read.
 
+Videos (the intro logos and trailer, award clips) always play at 16:9 with
+black bars, whatever `aspect_ratio` says: they are flat 16:9 pictures, so
+there is no camera to widen, and stretching or cropping would only distort
+them.
+
 It applies at once, so you can switch between them in the settings menu and
 keep the one you like. `aspect_ratio` replaces the older `present_letterbox`; a
 settings file that still has `present_letterbox = false` keeps stretching until

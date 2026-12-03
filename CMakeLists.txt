@@ -33,6 +33,7 @@ rexglue_project(thebigs2 OUTPUT_DIR generated/default)
 # executable.
 set(THEBIGS2_SOURCES
     src/app_services.cpp
+    src/bink_video.cpp
     src/game_settings.cpp
     src/hooks.cpp
     src/renderdoc_capture.cpp

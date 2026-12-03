@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <cctype>
 #include <sstream>
 #include <vector>
@@ -1112,12 +1113,30 @@ double UltrawideAspect() {
   return g_ultrawide.load(std::memory_order_relaxed);
 }
 
+namespace {
+// True while a Bink video plays (bink_video.cpp).
+std::atomic<bool> g_video_playing{false};
+}  // namespace
+
+void SetVideoPlaying(bool playing) {
+  if (g_video_playing.exchange(playing) == playing) return;
+  REXLOG_INFO("Aspect ratio: Bink video {}", playing ? "started, 16:9 until it ends" : "ended");
+  ApplyAspectSettings();
+}
+
 void ApplyAspectSettings() {
+  // Called from the UI thread (display changes), the settings menu and the
+  // guest thread that plays videos.
+  static std::mutex mutex;
+  std::lock_guard lock(mutex);
   const bool legacy_stretch = LegacyStretch();  // before the resolution below
   std::string mode = Settings().aspect_ratio.Get();
   if (Settings().aspect_ratio.GetLayer() == rex::SettingLayer::kDefault && legacy_stretch) {
     mode = "stretch";
   }
+  // Videos are flat 16:9 pictures: shown as they are, with bars, whatever the
+  // setting (no camera to widen, and stretching or cropping only distorts them).
+  if (g_video_playing.load()) mode = "16:9";
 
   // "ultrawide" is the one setting a player picks; everything it needs is worked
   // out here, once, rather than in the render hook on every draw. It widens the

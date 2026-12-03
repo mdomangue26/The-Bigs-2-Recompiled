@@ -131,6 +131,12 @@ double UltrawideAspect();
 // presenter picks the new values up on the next frame. Any thread.
 void ApplyAspectSettings();
 
+// A Bink video started (true) or the last one ended (false). While one plays,
+// ApplyAspectSettings presents 16:9 with bars and doesn't widen the camera,
+// whatever aspect_ratio says: videos are flat 16:9 pictures, so "ultrawide" (and
+// "stretch") would only stretch them and "fill" would crop them. Any thread.
+void SetVideoPlaying(bool playing);
+
 // Re-applies the exclusive-fullscreen mode whenever the window (re)enters
 // fullscreen; `post_to_ui` must run the callback on the UI thread.
 void InstallDisplayWatch(std::function<void(std::function<void()>)> post_to_ui);
