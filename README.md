@@ -257,6 +257,14 @@ undo everything). For online play, both players need the same edits.
 The file layout came from a comment on the r/recomps post about this port;
 the ability names come from the game's own data.
 
+## Modding
+
+To change more than player ratings (rosters, uniforms, faces, stadiums, audio,
+game text and more), use
+**[The Bigs 2 Editor](https://github.com/mdomangue26/The-Bigs2-Editor)**. Quit
+the game, point the editor at your `game/data` folder, save, and start the game
+again.
+
 ## Good to know
 
 - **Windows** builds are cross-compiled on Linux and have only been tested
