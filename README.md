@@ -287,6 +287,9 @@ again.
   [MatRanc/The-Bigs-2-Recompiled](https://github.com/MatRanc/The-Bigs-2-Recompiled);
   their SDK changes:
   [MatRanc/rexglue-sdk, branch `tb2-online`](https://github.com/MatRanc/rexglue-sdk/tree/tb2-online).
+- **[kn1meR](https://github.com/kn1meR)**: modding. He made the original
+  [The Bigs 2 Editor](https://github.com/kn1meR/The-Bigs2-Editor), which the
+  editor linked under [Modding](#modding) is based on.
 - **[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk)**: the static
   recompiler and runtime this port is built on (Xenia-derived).
 
