@@ -53,6 +53,10 @@ class GameSettings final : public rex::SettingOwner {
               "Main scene 4x MSAA as on the Xbox 360. false = no MSAA, which also removes the "
               "3-tile rendering the console needed for it (much less CPU and GPU work; edges are "
               "less smooth at 1x)");
+  REX_SETTING(std::string, day_lighting, "original",
+              "Colours of day games: 'original' (the game's orange dusk) or 'daylight' (early "
+              "afternoon). Applies from the next match on",
+              rex::Allowed{"original", "daylight"});
   REX_SETTING(rex::i32, frame_rate, 30,
               "Frame rate in matches: 30 (the game's own cap) or 60 (experimental)",
               rex::Range{1, 240});

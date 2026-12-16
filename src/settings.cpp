@@ -161,6 +161,11 @@ anisotropic_override = 3
 # Steam Deck.
 # scene_msaa = true
 
+# Colours of day games: "original" (orange, like dusk, as on the Xbox 360) or
+# "daylight" (early afternoon, without the tint). Night games don't change.
+# Applies from the next match.
+day_lighting = "original"
+
 # --- Frame rate --------------------------------------------------------------
 # Frame rate in matches: 30 or 60. Menus always run at 60.
 #   30 = the game's own cap, as on the Xbox 360 (default).

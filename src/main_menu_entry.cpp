@@ -37,6 +37,7 @@
 #include <rex/types.h>
 
 #include "app_services.h"
+#include "day_lighting.h"
 #include "guest_memory.h"
 #include "main_menu_entry.h"
 #include "online.h"
@@ -237,9 +238,10 @@ uint32_t RenameXboxLive(uint8_t* base, uint32_t address) {
 // sub_8240BD00(src, src_size, out_size*, ...) returns the new buffer.
 extern "C" REX_FUNC(__imp__sub_8240BD00);
 extern "C" REX_FUNC(sub_8240BD00) {
-  const uint32_t out_size_ptr = ctx.r5.u32;
+  const uint32_t source = ctx.r3.u32, source_size = ctx.r4.u32, out_size_ptr = ctx.r5.u32;
   __imp__sub_8240BD00(ctx, base);
   const uint32_t buffer = ctx.r3.u32;
+  tb2::RegradeDayLighting(base, source, source_size, buffer);
   if (!buffer || !out_size_ptr || LoadBE32(GuestPtr(base, out_size_ptr)) != kTitleSize) return;
   char* text = reinterpret_cast<char*>(GuestPtr(base, buffer));
   if (std::string_view(text, kTitleStart.size()) != kTitleStart) return;

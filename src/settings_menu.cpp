@@ -158,6 +158,12 @@ std::vector<Item> Items() {
        "The game's anti-aliasing on the 3D scene. Automatic: on at 1x, off at 2x and up and "
        "on the Steam Deck. Off saves about half the GPU emulation's CPU work.",
        Kind::kChoice, {{"", "Automatic"}, {"true", "On"}, {"false", "Off"}}, ""},
+      {"day_lighting", "Graphics", "Day lighting",
+       "Original: day games look like dusk, with an orange tint, as on the console. Daylight: "
+       "early afternoon, without the tint. Night games stay as they are. Applies from the next "
+       "match.",
+       Kind::kChoice, {{"\"original\"", "Original"}, {"\"daylight\"", "Daylight"}},
+       "\"original\"", true},
       {"frame_rate", "Graphics", "Frame rate in matches",
        "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
        "desktop); go back to 30 if it stutters. Online matches always run at 30.",

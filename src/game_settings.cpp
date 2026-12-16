@@ -26,6 +26,7 @@ constexpr std::pair<std::string_view, std::string_view> kFlatNames[] = {
     {"ultrawide_aspect", "tb2.ultrawide_aspect"},
     {"resolution_scale", "tb2.resolution_scale"},
     {"scene_msaa", "tb2.scene_msaa"},
+    {"day_lighting", "tb2.day_lighting"},
     {"frame_rate", "tb2.frame_rate"},
     {"fps_60", "tb2.fps_60"},
     {"bind_quit", "tb2.bind_quit"},
