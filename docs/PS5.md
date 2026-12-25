@@ -4,9 +4,11 @@
 
 ## Install
 
-1. Copy the title folder `PPSA99262` to `/data/homebrew/PPSA99262/` (FTP), and let your homebrew
+1. Download the PS5 zip from the
+   [releases page](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases) and extract it.
+2. Copy the title folder `PPSA99262` to `/data/homebrew/PPSA99262/` (FTP), and let your homebrew
    mounter show it on the home screen.
-2. Copy your game's extracted files (the folder with `default.xex`, from your own Xbox 360 disc)
+3. Copy your game's extracted files (the folder with `default.xex`, from your own Xbox 360 disc)
    to `/data/homebrew/PPSA99262/game/`. A disc image (`.iso`) in `/data/homebrew/PPSA99262/` also
    works, picked in the setup screen, but the console slows a title's writes to about 2 MB/s after
    the first 1.3 GB, so extracting it there takes long.
@@ -30,8 +32,16 @@ newest log with a problem report.
 
 ## Build
 
-On Linux, side by side in one folder: this repository, `rexglue-sdk-PS5`, `PS5_Vulkan` and
-`PS5_VulkanTemplate`. Build the payload SDK and `PS5_Vulkan/tools/build-radv.sh release`, build the
+On Linux, side by side in one folder: this repository,
+[PS5_Vulkan and PS5_VulkanTemplate](https://github.com/mihawk-99), and this port's branch of the
+ReXGlue SDK, [`thebigs2-ps5`](https://github.com/mdomangue26/rexglue-sdk/tree/thebigs2-ps5), in a
+folder named `rexglue-sdk-PS5`:
+
+```
+git clone --recursive -b thebigs2-ps5 https://github.com/mdomangue26/rexglue-sdk.git rexglue-sdk-PS5
+```
+
+Build the payload SDK and `PS5_Vulkan/tools/build-radv.sh release`, build the
 ReXGlue SDK for Linux (its `rexglue` generates the code), put your `default.xex` in `game/`, then:
 
 ```
@@ -52,10 +62,11 @@ ps5/merge-shaders.py <cache>/shaders/shareable ps5/shader-seed.local
 It holds shader code from the game, so git ignores it. A title copies each new list over its cache
 once, on its next start.
 
-The title contains code recompiled from the game: don't share a build without the rights to it.
+The title contains code recompiled from the game. The game's own files aren't included: you need
+your own disc.
 
 ## Credits
 
 [PS5_PayloadSDK, PS5_Vulkan and PS5_VulkanTemplate](https://github.com/mihawk-99) (toolchain and
-driver), [rexglue-sdk-PS5 and rebluePS5](https://github.com/dragonscales123) (SDK port and the title
-code this one is adapted from, BSD-3: `ps5/LICENSE.rebluePS5`).
+driver), [rexglue-sdk-PS5 and rebluePS5](https://github.com/dragonscales123) (the SDK port
+this one's SDK branch is based on, and the title code this one is adapted from, BSD-3: `ps5/LICENSE.rebluePS5`).
