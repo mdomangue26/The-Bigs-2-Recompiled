@@ -10,6 +10,8 @@
 
 #include <rex/ui/style.h>
 
+#include "button_icons.h"
+
 namespace tb2::theme {
 namespace {
 
@@ -213,6 +215,59 @@ void Shape(ImDrawList* dl, const ImVec2* p, int n, ImU32 fill, ImU32 rim, float 
 
 }  // namespace
 
+namespace {
+
+// The PlayStation look of a button, like the game's prompts with button_icons = "playstation"
+// (tools/gen_button_icons.py). False: no look of its own (sticks, d-pad).
+bool DrawPlayStationButton(ImDrawList* dl, ImVec2 c, float r, std::string_view b) {
+  const float rim_w = std::max(1.0f, r * 0.11f);
+  const ImU32 light = IM_COL32(226, 230, 238, 255);
+  if (Is(b, "A") || Is(b, "B") || Is(b, "X") || Is(b, "Y")) {
+    dl->AddCircleFilled(c, r, kKeyRim);
+    dl->AddCircleFilled(c, r - rim_w, Shade(kKeyFill, 1.18f));
+    dl->AddCircleFilled(c, r - rim_w * 1.7f, IM_COL32(36, 38, 45, 255));
+    const float w = std::max(1.5f, r * 0.19f), q = r * 0.42f;
+    if (Is(b, "A")) {
+      const ImU32 blue = IM_COL32(124, 160, 255, 255);
+      dl->AddLine(ImVec2(c.x - q, c.y - q), ImVec2(c.x + q, c.y + q), blue, w);
+      dl->AddLine(ImVec2(c.x - q, c.y + q), ImVec2(c.x + q, c.y - q), blue, w);
+    } else if (Is(b, "B")) {
+      dl->AddCircle(c, r * 0.47f, IM_COL32(255, 92, 96, 255), 0, w);
+    } else if (Is(b, "X")) {
+      dl->AddRect(ImVec2(c.x - q, c.y - q), ImVec2(c.x + q, c.y + q), IM_COL32(240, 130, 214, 255), 0.0f,
+                  0, w);
+    } else {
+      dl->AddTriangle(ImVec2(c.x, c.y - r * 0.56f), ImVec2(c.x + r * 0.5f, c.y + r * 0.3f),
+                      ImVec2(c.x - r * 0.5f, c.y + r * 0.3f), IM_COL32(64, 214, 170, 255), w);
+    }
+    return true;
+  }
+  const bool bumper = Is(b, "LB") || Is(b, "RB"), trigger = Is(b, "LT") || Is(b, "RT");
+  if (bumper || trigger) {  // L1 / R1: a bar; L2 / R2: a trigger, narrower at the top
+    const float w = PadButtonWidth(b, r) * 0.5f, top = trigger ? r * 0.98f : r * 0.72f;
+    const float bottom = trigger ? r * 0.98f : r * 0.72f, in = trigger ? w * 0.22f : 0.0f;
+    const ImVec2 p[] = {ImVec2(c.x - w, c.y + bottom), ImVec2(c.x + w, c.y + bottom),
+                        ImVec2(c.x + w - in, c.y - top), ImVec2(c.x - w + in, c.y - top)};
+    Shape(dl, p, 4, kKeyFill, kKeyRim, rim_w);
+    const char* name = Is(b, "LB") ? "L1" : Is(b, "RB") ? "R1" : Is(b, "LT") ? "L2" : "R2";
+    const float px = r * 1.15f;
+    DrawLabel(dl, Face::kDisplay, px, ImVec2(c.x, c.y - TextSize(Face::kDisplay, px, name).y * 0.5f), light,
+              name, 0.5f);
+    return true;
+  }
+  if (Is(b, "BACK") || Is(b, "VIEW")) {  // Create: three rays (Options has the Menu key's lines)
+    dl->AddCircleFilled(c, r, kKeyRim);
+    dl->AddCircleFilled(c, r - rim_w, kKeyFill);
+    for (int i = -1; i <= 1; ++i)
+      dl->AddLine(ImVec2(c.x + i * r * 0.34f, c.y - r * (i ? 0.2f : 0.42f)),
+                  ImVec2(c.x + i * r * 0.34f, c.y + r * 0.34f), light, std::max(1.0f, r * 0.14f));
+    return true;
+  }
+  return false;
+}
+
+}  // namespace
+
 float PadButtonWidth(std::string_view b, float r) {
   if (Is(b, "LB") || Is(b, "RB")) return r * 3.3f;
   if (Is(b, "LT") || Is(b, "RT")) return r * 2.3f;
@@ -220,6 +275,7 @@ float PadButtonWidth(std::string_view b, float r) {
 }
 
 void DrawPadButton(ImDrawList* dl, ImVec2 c, float r, std::string_view b) {
+  if (PlayStationIcons() && DrawPlayStationButton(dl, c, r, b)) return;
   const float rim_w = std::max(1.0f, r * 0.11f);
   const ImU32 white = IM_COL32(250, 250, 250, 255);
   // Face buttons: glossy colored domes with a white letter (the game's prompts).

@@ -3,6 +3,7 @@
 // the game's 30 fps cap in matches.
 
 #include "frame_stats.h"
+#include "button_icons.h"
 #include "online.h"
 
 #include <algorithm>
@@ -214,6 +215,7 @@ void OnSwap() {
 extern "C" REX_FUNC(__imp__sub_823BA340);
 extern "C" REX_FUNC(sub_823BA340) {
   TB2_TRACE_HOOKED(0x823BA340);
+  tb2::UpdateButtonIcons(base);
   OnSwap();
   __imp__sub_823BA340(ctx, base);
   OnSwapReturn();

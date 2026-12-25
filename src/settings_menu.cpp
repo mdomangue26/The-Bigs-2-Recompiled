@@ -21,6 +21,7 @@
 #include <rex/logging/log_category.h>
 
 #include "app_services.h"
+#include "button_icons.h"
 #include "game_settings.h"
 #include "imgui_gamepad.h"
 #include "player_editor.h"
@@ -91,6 +92,7 @@ std::vector<Choice> AspectChoices() {
 std::vector<Item> Items() {
   const bool deck = SteamDeckProfile();
   const bool mac = MacProfile();
+  const bool ps = PlayStationIcons();
   std::vector<Item> items = {
       {"fullscreen", "Display", "Fullscreen", "Fullscreen, or a window.", Kind::kChoice, OnOff(),
        "true"},
@@ -168,14 +170,23 @@ std::vector<Item> Items() {
        "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
        "desktop); go back to 30 if it stutters. Online matches always run at 30.",
        Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps (experimental)"}}, "30", true},
+      {"button_icons", "Controls", "Button icons",
+       "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "
+       "change, not what the buttons do. Applies at once; the buttons over the bases and the "
+       "pause menu's controls page follow in the next match.",
+       Kind::kChoice, {{"\"xbox\"", "Xbox"}, {"\"playstation\"", "PlayStation"}}, "\"xbox\"", true},
       {"mnk_mode", "Controls", "Keyboard as player 1",
        "The keyboard plays as player 1's controller, together with the first pad.",
        Kind::kChoice, OnOff(), deck ? "false" : "true"},
       {"bind_quit", "Controls", "Quit key",
-       "Key that quits the game (controller: hold Back + Start for 2 seconds).", Kind::kText, {},
+       ps ? "Key that quits the game (controller: hold Create + Options for 2 seconds)."
+          : "Key that quits the game (controller: hold Back + Start for 2 seconds).",
+       Kind::kText, {},
        "\"F10\""},
       {"bind_settings_menu", "Controls", "Settings menu key",
-       "Key that opens this menu (controller: hold Back + Y for a second).", Kind::kText, {},
+       ps ? "Key that opens this menu (controller: hold Create + Triangle for a second)."
+          : "Key that opens this menu (controller: hold Back + Y for a second).",
+       Kind::kText, {},
        "\"F4\""},
   };
   // Controller buttons (SDK padbind_*): what each physical button presses in
@@ -195,14 +206,25 @@ std::vector<Item> Items() {
       {"Up", "D-pad up", "UP"},  {"Down", "D-pad down", "DOWN"},
       {"Left", "D-pad left", "LEFT"}, {"Right", "D-pad right", "RIGHT"}};
   std::vector<Choice> pad_choices;
-  for (const PadButton& b : kPad) pad_choices.push_back({QuoteConfigString(b.name), b.label, b.glyph});
+  // The name of a button in the menu, by its Xbox label.
+  auto name = [ps](const char* label) {
+    static constexpr std::pair<std::string_view, const char*> kPlayStation[] = {
+        {"A", "Cross"}, {"B", "Circle"}, {"X", "Square"}, {"Y", "Triangle"}, {"LB", "L1"},
+        {"RB", "R1"}, {"LT", "L2"}, {"RT", "R2"}, {"Back (View)", "Create (Share)"},
+        {"Start (Menu)", "Options"}, {"Left stick click", "L3"}, {"Right stick click", "R3"}};
+    if (ps)
+      for (const auto& [xbox, playstation] : kPlayStation)
+        if (xbox == label) return playstation;
+    return label;
+  };
+  for (const PadButton& b : kPad) pad_choices.push_back({QuoteConfigString(b.name), name(b.label), b.glyph});
   pad_choices.push_back({"\"None\"", "Nothing"});
   static const char* const kPadKeys[] = {
       "padbind_a",  "padbind_b",     "padbind_x",  "padbind_y",  "padbind_lb",   "padbind_rb",
       "padbind_lt", "padbind_rt",    "padbind_back", "padbind_start", "padbind_ls", "padbind_rs",
       "padbind_up", "padbind_down",  "padbind_left", "padbind_right"};
   for (size_t i = 0; i < std::size(kPad); ++i) {
-    Item item{kPadKeys[i], "Controller", kPad[i].label,
+    Item item{kPadKeys[i], "Controller", name(kPad[i].label),
               "The game button this controller button presses (for every controller; the "
               "keyboard has its own keys). Applies after a restart.",
               Kind::kChoice, pad_choices, QuoteConfigString(kPad[i].name)};
@@ -227,7 +249,7 @@ std::vector<Item> Items() {
       {"keybind_dpad_down", "D-pad down", "DOWN"}, {"keybind_dpad_left", "D-pad left", "LEFT"},
       {"keybind_dpad_right", "D-pad right", "RIGHT"}};
   for (const auto& [key, label, glyph] : kKeys) {
-    Item item{key, "Keyboard", label,
+    Item item{key, "Keyboard", name(label),
               "The keyboard key(s) for this controller button: one key or several separated by "
               "commas (\"Q,I\"), with modifiers if needed (\"Shift+Up\"). Key names: see "
               "thebigs2.toml.",
@@ -682,6 +704,7 @@ class SettingsMenu final : public Dialog {
       }
       REXLOG_INFO("Settings menu: {} = {}", item.key, values_[i].empty() ? "(automatic)" : values_[i]);
     }
+    items_ = Items();  // the button names follow button_icons
     Load();
     message_ = "Saved to " + g_state.config_path.string() + ".";
     if (!restart.empty()) {

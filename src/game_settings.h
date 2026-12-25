@@ -63,6 +63,9 @@ class GameSettings final : public rex::SettingOwner {
   REX_SETTING(bool, fps_60, false, "Old name for frame_rate = 60");
 
   // Controls.
+  REX_SETTING(std::string, button_icons, "xbox",
+              "Buttons shown in the game's prompts and menus: 'xbox' or 'playstation'",
+              rex::Allowed{"xbox", "playstation"});
   REX_SETTING(std::string, bind_quit, "F10", "Key that quits the game");
   REX_SETTING(std::string, bind_settings_menu, "F4", "Key that opens the settings menu");
 

@@ -29,6 +29,7 @@ constexpr std::pair<std::string_view, std::string_view> kFlatNames[] = {
     {"day_lighting", "tb2.day_lighting"},
     {"frame_rate", "tb2.frame_rate"},
     {"fps_60", "tb2.fps_60"},
+    {"button_icons", "tb2.button_icons"},
     {"bind_quit", "tb2.bind_quit"},
     {"bind_settings_menu", "tb2.bind_settings_menu"},
     {"online_name", "tb2.online_name"},

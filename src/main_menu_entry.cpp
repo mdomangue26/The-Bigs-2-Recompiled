@@ -37,6 +37,7 @@
 #include <rex/types.h>
 
 #include "app_services.h"
+#include "button_icons.h"
 #include "day_lighting.h"
 #include "guest_memory.h"
 #include "main_menu_entry.h"
@@ -233,6 +234,20 @@ uint32_t RenameXboxLive(uint8_t* base, uint32_t address) {
   return copy;
 }
 
+// The guest copy of our wording for a string ID (made once per ID), 0 without guest memory.
+uint32_t PlayStationText(uint8_t* base, uint32_t id, const char* text) {
+  static std::mutex mutex;
+  static std::unordered_map<uint32_t, uint32_t> copies;
+  std::lock_guard lock(mutex);
+  if (const auto it = copies.find(id); it != copies.end()) return it->second;
+  const uint32_t size = uint32_t(std::strlen(text) + 1);
+  const uint32_t copy = tb2::GuestHeapAlloc(size);
+  if (!copy) return 0;
+  std::memcpy(GuestPtr(base, copy), text, size);
+  copies.emplace(id, copy);
+  return copy;
+}
+
 }  // namespace
 
 // sub_8240BD00(src, src_size, out_size*, ...) returns the new buffer.
@@ -242,6 +257,7 @@ extern "C" REX_FUNC(sub_8240BD00) {
   __imp__sub_8240BD00(ctx, base);
   const uint32_t buffer = ctx.r3.u32;
   tb2::RegradeDayLighting(base, source, source_size, buffer);
+  tb2::ReplaceButtonIcons(base, source, source_size, buffer);
   if (!buffer || !out_size_ptr || LoadBE32(GuestPtr(base, out_size_ptr)) != kTitleSize) return;
   char* text = reinterpret_cast<char*>(GuestPtr(base, buffer));
   if (std::string_view(text, kTitleStart.size()) != kTitleStart) return;
@@ -255,12 +271,22 @@ extern "C" REX_FUNC(sub_8240BD00) {
 }
 
 // sub_824A35D0(table, id): the string for an ID (a guest char*). Our labels,
-// and the game's own strings with "Xbox LIVE" renamed to online.
+// the game's own strings with "Xbox LIVE" renamed to online, and with PlayStation button icons
+// the ones that name a button (button_icons.h).
 extern "C" REX_FUNC(__imp__sub_824A35D0);
 extern "C" REX_FUNC(sub_824A35D0) {
   size_t index = 0;
   while (index < std::size(kLabels) && kLabels[index].id != ctx.r4.u32) ++index;
   if (index == std::size(kLabels)) {
+    if (tb2::PlayStationIcons()) {
+      const uint32_t id = ctx.r4.u32;
+      if (const char* text = tb2::PlayStationString(id)) {
+        if (const uint32_t copy = PlayStationText(base, id, text)) {
+          ctx.r3.u64 = copy;
+          return;
+        }
+      }
+    }
     __imp__sub_824A35D0(ctx, base);
     if (ctx.r3.u32) ctx.r3.u64 = RenameXboxLive(base, ctx.r3.u32);
     return;

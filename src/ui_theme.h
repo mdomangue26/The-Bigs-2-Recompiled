@@ -50,7 +50,8 @@ void DrawBaseballCursor(ImDrawList* dl, ImVec2 center, float row_h, float scale)
 void DrawStars(ImDrawList* dl, float right_x, float center_y, int count, float size, ImU32 color);
 // A dark slanted band with gold edges (titles, like "PRESS START BUTTON").
 void DrawTitleBand(ImDrawList* dl, ImVec2 min, ImVec2 max, float scale);
-// A controller button glyph, styled like the game's Xbox prompts: "A", "B",
+// A controller button glyph, styled like the game's prompts (Xbox, or PlayStation with
+// button_icons = "playstation"; the names stay the Xbox ones): "A", "B",
 // "X", "Y", "LB", "RB", "LT", "RT", "START" (Menu), "BACK" (View), "LS",
 // "RS", "UP", "DOWN", "LEFT", "RIGHT" (d-pad). radius: half its height.
 void DrawPadButton(ImDrawList* dl, ImVec2 center, float radius, std::string_view button);

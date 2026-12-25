@@ -34,6 +34,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 - **Main menu additions**: RECOMP SETTINGS and EXIT GAME at the bottom.
 - **Controller button remapping** and **keyboard controls**, both editable in
   the settings menu.
+- **PlayStation button icons** (optional): *Button icons* on the settings menu's
+  Controls tab shows PlayStation buttons in the game's prompts and menus.
 - **Player editor**: change any player's ratings, pitches and special ability
   in the settings menu (see [Editing players](#editing-players)).
 - **Portable**: settings, saves, logs and the extracted game live next to the
@@ -163,6 +165,7 @@ hand: every setting is listed in it with an explanation. The main ones:
 | `frame_rate` | `30` | `60` for 60 fps in matches (**experimental**; use with `resolution_scale = 1`) |
 | `day_lighting` | `"original"` | `"daylight"` takes the orange tint out of day games (from the next match) |
 | `aspect_ratio` | `"16:9"` | On a screen that isn't 16:9: `"ultrawide"` widens the camera (21:9, 32:9), `"fill"` crops to fill, `"stretch"` distorts to fill |
+| `button_icons` | `"xbox"` | `"playstation"` shows Cross, Circle, Square, Triangle, L1, L2... in the game's prompts and menus |
 | `mnk_mode` | `true` | Keyboard plays as player 1 |
 | `online_name` | your user name | Online player name (the ONLINE screen saves it) |
 | `online_host` | | The host's address you last joined |

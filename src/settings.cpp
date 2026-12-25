@@ -179,6 +179,11 @@ day_lighting = "original"
 frame_rate = 30
 
 # --- Controls ----------------------------------------------------------------
+# Buttons shown in the game's prompts and menus: "xbox" (A B X Y, LB, LT) or
+# "playstation" (Cross, Circle, Square, Triangle, L1, L2). Only the pictures and
+# names change, not what the buttons do.
+button_icons = "xbox"
+
 # Keyboard key that quits (controller: hold Back + Start for 2 seconds).
 bind_quit = "F10"
 
