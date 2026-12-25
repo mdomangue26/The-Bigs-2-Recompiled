@@ -7,9 +7,9 @@
  * systems start in (a title starts with flush-to-zero and denormals-are-zero,
  * and the platform's pthread_create copies the creator's state to each
  * thread), the working directory set to the title folder, and the
- * switches in /data/thebigs2/ps5-env.txt (a title gets no environment).
+ * switches in /app0/ps5-env.txt (a title gets no environment).
  *
- * /data/thebigs2/boot.txt records each step and any early crash (signal, rip, stack)
+ * /app0/boot.txt records each step and any early crash (signal, rip, stack)
  * before the runtime's own log exists.
  *
  * @license BSD 3-Clause License
@@ -23,6 +23,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <exception>
 #include <typeinfo>
 
@@ -40,19 +41,19 @@ extern "C" int sceKernelDebugOutText(int channel, const char *text);
 
 namespace tb2::ps5 {
 
-// One line to /data/thebigs2/boot.txt (opened afresh by the first line of a run,
+// One line to /app0/boot.txt (opened afresh by the first line of a run,
 // written through and closed each time, so it survives a crash) and to klog.
 // Safe before main and before the runtime's log exists.
 void Breadcrumb(const char *line) {
   static bool started = false;
-  if (!started) (void)mkdir("/data/thebigs2", 0777);
   const int flags = O_WRONLY | O_CREAT | (started ? O_APPEND : O_TRUNC);
   started = true;
-  const int fd = open("/data/thebigs2/boot.txt", flags, 0666);
+  const int fd = open("/app0/boot.txt", flags, 0666);
   if (fd >= 0) {
     (void)write(fd, line, std::strlen(line));
     (void)write(fd, "\n", 1);
     (void)close(fd);
+    (void)chmod("/app0/boot.txt", 0666);  // whatever the umask, FTP must reach it
   }
   char text[512];
   std::snprintf(text, sizeof(text), "[thebigs2] %s\n", line);
@@ -70,7 +71,7 @@ void Breadcrumb(const char *line) {
 namespace {
 
 void ReadEnvFile() {
-  FILE *env = std::fopen("/data/thebigs2/ps5-env.txt", "r");
+  FILE *env = std::fopen("/app0/ps5-env.txt", "r");
   if (!env) {
     Breadcrumb("main: no ps5-env.txt");
     return;
@@ -88,6 +89,21 @@ void ReadEnvFile() {
     Breadcrumb(crumb);
   }
   std::fclose(env);
+}
+
+// The console's clock resolution and how long a 16 ms sleep takes: what the game's timing rests on.
+void RecordClock() {
+  timespec resolution{}, before{}, after{};
+  (void)clock_getres(CLOCK_MONOTONIC, &resolution);
+  (void)clock_gettime(CLOCK_MONOTONIC, &before);
+  (void)sceKernelUsleep(16000);
+  (void)clock_gettime(CLOCK_MONOTONIC, &after);
+  const long long slept =
+      (after.tv_sec - before.tv_sec) * 1000000000LL + (after.tv_nsec - before.tv_nsec);
+  char line[128];
+  std::snprintf(line, sizeof(line), "title: clock resolution %lld ns, a 16 ms sleep took %lld us",
+                resolution.tv_sec * 1000000000LL + resolution.tv_nsec, slept / 1000);
+  Breadcrumb(line);
 }
 
 void InitializeTitle() {
@@ -109,8 +125,9 @@ void InitializeTitle() {
   Breadcrumb("title: splash hidden");
   // Settings, saves, logs, caches and the game files (src/settings.cpp); HOME points there too for
   // anything that asks.
-  setenv("HOME", "/data/thebigs2", 0);
+  setenv("HOME", "/app0", 0);
   ReadEnvFile();
+  RecordClock();
 }
 
 constexpr int kFatalSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGSYS, SIGABRT, SIGTRAP};
@@ -131,7 +148,8 @@ void EarlyCrash(int signal, siginfo_t *info, void *context) {
   int found = 0;
   for (int i = 0; i < 512 && found < 24; ++i) {
     const uintptr_t value = stack[i];
-    if (value >= 0x400000 && value < 0x10400000) {
+    // Return addresses: this title's code, about 40 MB from near Breadcrumb up.
+    if (value >= anchor - 0x200000 && value < anchor + 0x2800000) {
       std::snprintf(line, sizeof(line), "  stack[%d]=0x%lx", i, (unsigned long)value);
       Breadcrumb(line);
       ++found;

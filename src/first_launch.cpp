@@ -97,7 +97,7 @@ std::vector<std::pair<std::string, fs::path>> Places(const fs::path& start_dir) 
 #else
   const char* home = std::getenv("HOME");
 #endif
-  if (home && *home) {
+  if (home && *home && !Ps5Profile()) {
     out.emplace_back("Home", fs::path(home));
     if (fs::is_directory(fs::path(home) / "Downloads", ec)) {
       out.emplace_back("Downloads", fs::path(home) / "Downloads");
@@ -116,12 +116,7 @@ std::vector<std::pair<std::string, fs::path>> Places(const fs::path& start_dir) 
     if (e.is_directory(ec)) out.emplace_back("Drive: " + e.path().filename().string(), e.path());
   }
 #elif REX_PLATFORM_PS5
-  for (int i = 0; i < 8; ++i) {
-    const fs::path usb = "/mnt/usb" + std::to_string(i);
-    if (fs::directory_iterator(usb, ec) != fs::directory_iterator()) {
-      out.emplace_back("USB drive " + std::to_string(i + 1), usb);
-    }
-  }
+  // Only the title's folder: the sandbox hides USB drives.
 #else
   const char* user = std::getenv("USER");
   for (const char* base : {"/run/media", "/media"}) {

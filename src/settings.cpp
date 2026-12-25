@@ -45,8 +45,9 @@ bool InAppBundle() {
 }
 
 #if REX_PLATFORM_PS5
-// Outside the title's folder (/app0), which an update replaces.
-constexpr const char* kPs5DataFolder = "/data/thebigs2";
+// The title's own folder (/data/homebrew/<title id>/ over FTP): the sandbox hides the rest of
+// /data and the USB drives from a title.
+constexpr const char* kPs5DataFolder = "/app0";
 #endif
 
 fs::path MacDataFolder() {

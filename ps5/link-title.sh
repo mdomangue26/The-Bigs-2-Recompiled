@@ -142,6 +142,21 @@ fi
     --stub "$work/link/stubs/libSceAgcDriver.so" --module-sdk 0x02000009 \
     --companion-sdk 0x08050001 --file-name eboot.elf
 
+# The converter makes one code segment up to the last executable section, so code placed after the
+# read-only data (the large code model's .ltext) gives overlapping segments, which cannot load.
+python3 - "$work/eboot.elf.new" <<'PY'
+import struct, sys
+with open(sys.argv[1], "rb") as f:
+    data = f.read(64 + 56 * 64)
+count = struct.unpack_from("<H", data, 56)[0]
+headers = [struct.unpack_from("<IIQQQQQQ", data, 64 + 56 * i) for i in range(count)]
+loads = sorted((h[3], h[3] + h[6]) for h in headers if h[0] == 1)
+for (start, end), (following, _) in zip(loads, loads[1:]):
+    if following < end:
+        sys.exit(f"link-title.sh: segments overlap ({start:#x}-{end:#x} and {following:#x}): "
+                 "is something built with -mcmodel=large?")
+PY
+
 # The title folder.
 app="$dist/$title_id"
 mkdir -p "$app/sce_sys" "$app/sce_module"

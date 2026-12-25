@@ -1,19 +1,20 @@
 # The Bigs 2 on a jailbroken PlayStation 5
 
-**Status: builds, not yet run on a console.**
+**Status: starts on a console and reaches the videos and menus; matches are not tested yet.**
 
 ## Install
 
 1. Copy the title folder `PPSA99262` to `/data/homebrew/PPSA99262/` (FTP), and let your homebrew
    mounter show it on the home screen.
-2. Give it the game, from your own Xbox 360 disc. Either
-   - put the disc image (`.iso`) in `/data/thebigs2/` or on a USB drive and pick it in the setup
-     screen, or
-   - copy the extracted files (the folder with `default.xex`) to `/data/thebigs2/game/`.
+2. Copy your game's extracted files (the folder with `default.xex`, from your own Xbox 360 disc)
+   to `/data/homebrew/PPSA99262/game/`. A disc image (`.iso`) in `/data/homebrew/PPSA99262/` also
+   works, picked in the setup screen, but the console slows a title's writes to about 2 MB/s after
+   the first 1.3 GB, so extracting it there takes long.
 
-Everything the game writes is in `/data/thebigs2/`, so an update of the title leaves it alone:
+Everything the game writes is in the title's folder too, the only one the console lets it see:
 saves, `thebigs2.toml` (settings), `logs/`, `cache/`, and `boot.txt`, which records the start and an
-early crash. Send `boot.txt` and the newest log with a problem report.
+early crash. To update, copy the new files over the folder; don't delete it. Send `boot.txt` and the
+newest log with a problem report.
 
 ## Defaults
 
