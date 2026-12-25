@@ -242,6 +242,12 @@ It renders at 1x by default. On a fast Mac, try `resolution_scale = 2` with
 whether your GPU can use `fsi` (without it, keep 1x). Quit with **F10**, EXIT
 GAME, or **Back + Start** held 2 seconds on a controller.
 
+## PlayStation 5
+
+A build for jailbroken consoles is in progress and has not been tested on one
+yet. It renders at 2x (2560x1440) and shows PlayStation buttons by default. See
+[docs/PS5.md](docs/PS5.md) for installing and building it.
+
 ## Editing players
 
 The settings menu's **EDIT PLAYER** tab (LB / RB to get there) edits

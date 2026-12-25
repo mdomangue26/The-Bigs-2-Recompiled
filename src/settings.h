@@ -18,6 +18,9 @@ std::filesystem::path ResolveConfigPath(const std::filesystem::path& exe_dir_def
 
 // The Mac build: 1x and host render targets by default (see the settings template).
 bool MacProfile();
+// True in the PlayStation 5 build: PlayStation buttons by default, everything the
+// game writes in /data/thebigs2.
+bool Ps5Profile();
 
 // Running from thebigs2.app (macOS).
 bool InAppBundle();

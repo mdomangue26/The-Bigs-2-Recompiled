@@ -19,6 +19,7 @@
 #include <rex/kernel/title_runtime.h>
 #include <rex/logging/log_category.h>
 #include <rex/path_settings.h>
+#include <rex/platform.h>
 #include <rex/platform/file.h>
 #include <rex/settings_registry.h>
 #include <rex/ui/ui_event.h>
@@ -38,8 +39,13 @@
 #include "render_trace.h"
 #endif
 
+#if REX_PLATFORM_PS5  // no RenderDoc on the console
+static void TB2_RenderDocCaptureKey() {}
+static void TB2_InitRenderDocCapture() {}
+#else
 void TB2_RenderDocCaptureKey();   // renderdoc_capture.cpp
 void TB2_InitRenderDocCapture();  // renderdoc_capture.cpp
+#endif
 
 namespace {
 
@@ -185,6 +191,12 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
       SetDefault("gpu.vulkan.render_target_path", "host");
       SetDefault("gpu.anisotropic_override", "-1");
       SetDefault("hid.mnk_mode", "false");
+    } else if (tb2::Ps5Profile()) {
+      // PlayStation 5: 2x through the same accurate path as the desktop, PlayStation buttons (also
+      // for a settings file without the line), pads only.
+      SetDefault("gpu.vulkan.render_target_path", "fsi");
+      SetDefault("hid.mnk_mode", "false");
+      SetDefault("tb2.button_icons", "playstation");
     } else if (tb2::MacProfile()) {
       // Apple GPUs through MoltenVK: host render targets at 1x until FSI is known to work there.
       SetDefault("gpu.vulkan.render_target_path", "host");
@@ -216,6 +228,7 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
     }
     if (tb2::SteamDeckProfile()) REXLOG_INFO("Steam Deck profile (TB2_PROFILE=steamdeck)");
     if (tb2::MacProfile()) REXLOG_INFO("Mac profile");
+    if (tb2::Ps5Profile()) REXLOG_INFO("PlayStation 5 profile");
     return TitleApp::GetRequirements();
   }
 

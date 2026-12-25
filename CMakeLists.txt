@@ -8,6 +8,10 @@ project(thebigs2 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(PS5)
+    include(cmake/TheBigs2Ps5.cmake)
+endif()
+
 if(REXSDK_DIR)
     add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
 else()
@@ -16,7 +20,7 @@ endif()
 
 # Cross builds (Windows from Linux, packaging/windows/) can't run the target's
 # rexglue.exe for codegen; use the host SDK's. The generated code is the same.
-if(CMAKE_CROSSCOMPILING)
+if(CMAKE_CROSSCOMPILING AND NOT PS5)  # the SDK's PS5 build imports the host tool itself
     find_program(REXGLUE_HOST_TOOL rexglue
         HINTS "$ENV{HOME}/rexsdk-install-next/bin" "$ENV{HOME}/rexsdk-install/bin"
         NO_CMAKE_FIND_ROOT_PATH)
@@ -53,6 +57,11 @@ set(THEBIGS2_SOURCES
     src/render_tweaks.cpp
 )
 
+if(PS5)
+    list(APPEND THEBIGS2_SOURCES src/platform/ps5_libc.cpp src/platform/ps5_title.cpp)
+    list(REMOVE_ITEM THEBIGS2_SOURCES src/renderdoc_capture.cpp)
+endif()
+
 add_library(thebigs2_common OBJECT ${THEBIGS2_SOURCES})
 rexglue_setup_host_library(thebigs2_common)
 
@@ -67,6 +76,8 @@ endif()
 # brings SDL3, which the UI driver module uses too.
 if(TARGET SDL3::SDL3)
     target_link_libraries(thebigs2_common PUBLIC SDL3::SDL3)
+elseif(PS5 AND TARGET SDL3-static)
+    target_link_libraries(thebigs2_common PUBLIC SDL3-static)
 elseif(DEFINED REXSDK_DIR AND TARGET SDL3-shared)
     target_link_libraries(thebigs2_common PUBLIC SDL3-shared)
 else()

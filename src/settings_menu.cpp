@@ -92,6 +92,7 @@ std::vector<Choice> AspectChoices() {
 std::vector<Item> Items() {
   const bool deck = SteamDeckProfile();
   const bool mac = MacProfile();
+  const bool ps5 = Ps5Profile();
   const bool ps = PlayStationIcons();
   std::vector<Item> items = {
       {"fullscreen", "Display", "Fullscreen", "Fullscreen, or a window.", Kind::kChoice, OnOff(),
@@ -174,10 +175,11 @@ std::vector<Item> Items() {
        "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "
        "change, not what the buttons do. Applies at once; the buttons over the bases and the "
        "pause menu's controls page follow in the next match.",
-       Kind::kChoice, {{"\"xbox\"", "Xbox"}, {"\"playstation\"", "PlayStation"}}, "\"xbox\"", true},
+       Kind::kChoice, {{"\"xbox\"", "Xbox"}, {"\"playstation\"", "PlayStation"}},
+       ps5 ? "\"playstation\"" : "\"xbox\"", true},
       {"mnk_mode", "Controls", "Keyboard as player 1",
        "The keyboard plays as player 1's controller, together with the first pad.",
-       Kind::kChoice, OnOff(), deck ? "false" : "true"},
+       Kind::kChoice, OnOff(), deck || ps5 ? "false" : "true"},
       {"bind_quit", "Controls", "Quit key",
        ps ? "Key that quits the game (controller: hold Create + Options for 2 seconds)."
           : "Key that quits the game (controller: hold Back + Start for 2 seconds).",
@@ -256,6 +258,17 @@ std::vector<Item> Items() {
               Kind::kText, {}, ""};
     item.glyph = glyph;
     items.push_back(std::move(item));
+  }
+  if (ps5) {
+    // One screen, always fullscreen at its own mode, and no keyboard or mouse.
+    std::erase_if(items, [](const Item& item) {
+      static constexpr std::string_view kDesktopOnly[] = {
+          "fullscreen", "fullscreen_exclusive", "display_resolution", "display_refresh_rate",
+          "monitor", "cursor_timeout", "aspect_ratio", "mnk_mode", "bind_quit",
+          "bind_settings_menu"};
+      return std::string_view(item.section) == "Keyboard" ||
+             std::ranges::find(kDesktopOnly, std::string_view(item.key)) != std::end(kDesktopOnly);
+    });
   }
   return items;
 }

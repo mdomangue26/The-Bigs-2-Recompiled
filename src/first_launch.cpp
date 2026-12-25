@@ -18,6 +18,7 @@
 #include <imgui.h>
 
 #include <rex/logging/log_category.h>
+#include <rex/platform.h>
 
 #include "app_services.h"
 #include "imgui_gamepad.h"
@@ -113,6 +114,13 @@ std::vector<std::pair<std::string, fs::path>> Places(const fs::path& start_dir) 
 #elif defined(__APPLE__)
   for (const auto& e : fs::directory_iterator("/Volumes", ec)) {
     if (e.is_directory(ec)) out.emplace_back("Drive: " + e.path().filename().string(), e.path());
+  }
+#elif REX_PLATFORM_PS5
+  for (int i = 0; i < 8; ++i) {
+    const fs::path usb = "/mnt/usb" + std::to_string(i);
+    if (fs::directory_iterator(usb, ec) != fs::directory_iterator()) {
+      out.emplace_back("USB drive " + std::to_string(i + 1), usb);
+    }
   }
 #else
   const char* user = std::getenv("USER");

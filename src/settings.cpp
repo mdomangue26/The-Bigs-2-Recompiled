@@ -17,6 +17,7 @@
 #include <rex/filesystem/stfs.h>
 #include <rex/logging/log_category.h>
 #include <rex/module.h>
+#include <rex/platform.h>
 #include <rex/platform/file.h>
 
 #include "game_settings.h"
@@ -43,6 +44,11 @@ bool InAppBundle() {
 #endif
 }
 
+#if REX_PLATFORM_PS5
+// Outside the title's folder (/app0), which an update replaces.
+constexpr const char* kPs5DataFolder = "/data/thebigs2";
+#endif
+
 fs::path MacDataFolder() {
   const char* home = std::getenv("HOME");
   return fs::path(home && *home ? home : "/tmp") / "Library" / "Application Support" / "thebigs2";
@@ -51,6 +57,8 @@ fs::path MacDataFolder() {
 fs::path DefaultUserRoot() {
 #if defined(__APPLE__)
   return MacDataFolder();
+#elif REX_PLATFORM_PS5
+  return kPs5DataFolder;
 #else
   // Where the SDK put saves before (GetUserFolder()/<app name>), so they carry over.
   return rex::platform::GetUserFolder() / "thebigs2";
@@ -236,6 +244,8 @@ fs::path PlatformConfigDir() {
   }
 #elif defined(__APPLE__)
   return MacDataFolder();
+#elif REX_PLATFORM_PS5
+  return kPs5DataFolder;
 #else
   if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg) {
     return fs::path(xdg) / "thebigs2";
@@ -324,6 +334,8 @@ bool MacProfile() {
   return false;
 #endif
 }
+
+bool Ps5Profile() { return REX_PLATFORM_PS5 != 0; }
 
 bool SteamDeckProfile() {
   static const bool deck = [] {
@@ -419,7 +431,14 @@ constexpr const char* kMacHeader = R"TOML(# Mac build. The game renders at its o
 #
 )TOML";
 
-// The template with the Steam Deck or Mac values (see kSteamDeckHeader, kMacHeader).
+constexpr const char* kPs5Header = R"TOML(# PlayStation 5 build. The game renders at 2560x1440 (resolution_scale = 2) and
+# shows PlayStation buttons. resolution_scale = 3 renders at 3840x2160, which
+# may not hold 30 fps in matches. The console has one screen and no keyboard,
+# so the window, monitor and key settings below do nothing here.
+#
+)TOML";
+
+// The template with the platform's values (see kSteamDeckHeader, kMacHeader, kPs5Header).
 std::string ConfigTemplate() {
   std::string text = std::string(kTemplate) + kControllerSection;
   const size_t gpu = text.find("@GPU_BACKEND@");
@@ -439,6 +458,11 @@ std::string ConfigTemplate() {
     set("resolution_scale = 2", "resolution_scale = 1");
     set("render_target_path_vulkan = \"fsi\"", "render_target_path_vulkan = \"host\"");
     return kMacHeader + text;
+  }
+  if (Ps5Profile()) {
+    set("button_icons = \"xbox\"", "button_icons = \"playstation\"");
+    set("mnk_mode = true", "mnk_mode = false");
+    return kPs5Header + text;
   }
   if (!SteamDeckProfile()) return text;
   set("resolution_scale = 2", "resolution_scale = 1");
@@ -690,7 +714,7 @@ bool DirWritable(const fs::path& dir) {
 #endif
 
 bool ExeDirWritable() {
-  if (InAppImage() || InAppBundle()) return false;
+  if (InAppImage() || InAppBundle() || Ps5Profile()) return false;
 #if defined(_WIN32)
   static const bool writable = DirWritable(rex::platform::GetExecutableFolder());
   return writable;
@@ -700,6 +724,9 @@ bool ExeDirWritable() {
 }
 
 fs::path LauncherFolder() {
+#if REX_PLATFORM_PS5
+  return kPs5DataFolder;
+#endif
   if (const char* appimage = std::getenv("APPIMAGE"); appimage && *appimage) {
     return fs::path(appimage).parent_path();
   }
