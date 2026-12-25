@@ -12,6 +12,7 @@
 #include <rex/kernel/title_runtime.h>
 
 #include "app_services.h"
+#include "settings.h"
 #include "ui_theme.h"
 
 namespace tb2 {
@@ -223,7 +224,8 @@ void PlayerEditor::Draw(float s, float w, std::string* help) {
       if (e.focused || ImGui::IsMouseHoveringRect(e.min, e.max))
         *help = "A: edit " + p.Name() +
                 "'s ratings, pitches and special ability. Changes are saved to players.bcd in the game "
-                "folder (online, both players need the same file).";
+                "folder" +
+                (OnlineAvailable() ? " (online, both players need the same file)." : ".");
     }
   } else {
     // A player.

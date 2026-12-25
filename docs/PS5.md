@@ -1,6 +1,6 @@
 # The Bigs 2 on a jailbroken PlayStation 5
 
-**Status: starts on a console and reaches the videos and menus; matches are not tested yet.**
+**Status: runs on a console, matches included.**
 
 ## Install
 
@@ -22,8 +22,11 @@ newest log with a problem report.
   it may not hold 30 fps.
 - PlayStation button icons.
 - Hold Create + Triangle for a second for Recomp Settings; Create + Options for 2 seconds to quit.
-- If the picture is wrong or the game stops when a match starts, try
-  `render_target_path_vulkan = "host"` in `thebigs2.toml`.
+- Host render targets (`render_target_path_vulkan = "host"`). The desktop's `"fsi"` depends on the
+  fragment shader interlock, which the console's driver has no tests of. A settings file from an
+  earlier build is switched once.
+- No online play for now: the main menu has no ONLINE entry.
+- Recomp Settings, Achievements lists them all with what is unlocked.
 
 ## Build
 
@@ -37,6 +40,17 @@ ps5/build.sh
 
 For your own artwork, put `icon0.local.png` (512x512), `pic0.local.dds` and `pic1.local.dds`
 (3840x2160, from PS5_Vulkan's `tools/prepare-assets.sh`) in `ps5/sce_sys/`; git ignores them.
+
+To have the game's shaders built while it first loads instead of as they first appear, give the
+title a shader list from a play session on a PC (at 2x with host render targets, with this SDK) or a
+PS5:
+
+```
+ps5/merge-shaders.py <cache>/shaders/shareable ps5/shader-seed.local
+```
+
+It holds shader code from the game, so git ignores it. A title copies each new list over its cache
+once, on its next start.
 
 The title contains code recompiled from the game: don't share a build without the rights to it.
 

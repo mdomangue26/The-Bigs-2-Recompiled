@@ -22,6 +22,10 @@ bool MacProfile();
 // game writes in the title's folder (/app0).
 bool Ps5Profile();
 
+// The main menu's ONLINE entry. Left out on the PlayStation 5 for now; TB2_NO_ONLINE=1 leaves it
+// out anywhere (to check that menu on a PC).
+bool OnlineAvailable();
+
 // Running from thebigs2.app (macOS).
 bool InAppBundle();
 

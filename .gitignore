@@ -16,3 +16,4 @@ CMakeUserPresets.json
 
 # Personal PS5 title artwork (ps5/link-title.sh)
 ps5/sce_sys/*.local.*
+ps5/shader-seed.local/

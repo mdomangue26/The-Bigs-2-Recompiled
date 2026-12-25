@@ -25,6 +25,7 @@
 #include <cstring>
 #include <ctime>
 #include <exception>
+#include <initializer_list>
 #include <typeinfo>
 
 #include <fcntl.h>
@@ -106,6 +107,70 @@ void RecordClock() {
   Breadcrumb(line);
 }
 
+bool CopyFile(const char *from, const char *to) {
+  const int in = open(from, O_RDONLY);
+  if (in < 0) return false;
+  const int out = open(to, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  bool ok = out >= 0;
+  static char buffer[64 * 1024];
+  ssize_t got = 0;
+  while (ok && (got = read(in, buffer, sizeof(buffer))) > 0)
+    ok = write(out, buffer, size_t(got)) == got;
+  ok = ok && got == 0;
+  (void)close(in);
+  if (out >= 0) (void)close(out);
+  if (out >= 0 && !ok) (void)unlink(to);
+  if (ok) (void)chmod(to, 0666);
+  return ok;
+}
+
+// The game's shaders and pipelines as the runtime lists them in its cache, shipped with the title
+// (ps5/merge-shaders.py): they become the cache, so the runtime builds them all while loading
+// instead of as they first appear on screen. Done once for each shipped list (seed.txt remembers
+// which, by its sizes); what the console adds to its cache afterwards stays.
+void SeedShaders() {
+  constexpr const char *kNames[] = {"54540830.xsh", "54540830.fbo.vk.xpso", "54540830.fsi.vk.xpso"};
+  constexpr const char *kMark = "/app0/cache/shaders/shareable/seed.txt";
+  char from[128], to[128], seed[96] = "", used[96] = "";
+  struct stat status{};
+  for (const char *name : kNames) {
+    std::snprintf(from, sizeof(from), "/app0/shader-seed/%s", name);
+    const size_t at = std::strlen(seed);
+    std::snprintf(seed + at, sizeof(seed) - at, "%lld ",
+                  stat(from, &status) == 0 ? static_cast<long long>(status.st_size) : 0ll);
+    if (name == kNames[0] && std::strcmp(seed, "0 ") == 0) {
+      Breadcrumb("title: no shader list to start from");
+      return;
+    }
+  }
+  if (const int mark = open(kMark, O_RDONLY); mark >= 0) {
+    (void)read(mark, used, sizeof(used) - 1);
+    (void)close(mark);
+  }
+  if (std::strcmp(seed, used) == 0) {
+    Breadcrumb("title: shader list already there");
+    return;
+  }
+  for (const char *folder : {"/app0/cache", "/app0/cache/shaders", "/app0/cache/shaders/shareable"}) {
+    if (mkdir(folder, 0777) == 0) (void)chmod(folder, 0777);
+  }
+  for (const char *name : kNames) {
+    std::snprintf(from, sizeof(from), "/app0/shader-seed/%s", name);
+    std::snprintf(to, sizeof(to), "/app0/cache/shaders/shareable/%s", name);
+    if (stat(from, &status) == 0 && !CopyFile(from, to)) {
+      Breadcrumb("title: the shader list could not be copied");
+      return;
+    }
+  }
+  const int mark = open(kMark, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  if (mark >= 0) {
+    (void)write(mark, seed, std::strlen(seed));
+    (void)close(mark);
+    (void)chmod(kMark, 0666);
+  }
+  Breadcrumb("title: shader list copied");
+}
+
 void InitializeTitle() {
   Breadcrumb("title: started");
   (void)ps5_klog_capture_stderr("[thebigs2] ");
@@ -128,6 +193,7 @@ void InitializeTitle() {
   setenv("HOME", "/app0", 0);
   ReadEnvFile();
   RecordClock();
+  SeedShaders();
 }
 
 constexpr int kFatalSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGSYS, SIGABRT, SIGTRAP};

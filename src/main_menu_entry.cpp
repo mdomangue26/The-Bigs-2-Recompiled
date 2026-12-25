@@ -43,6 +43,7 @@
 #include "main_menu_entry.h"
 #include "online.h"
 #include "online_menu.h"
+#include "settings.h"
 #include "settings_menu.h"
 
 namespace {
@@ -147,7 +148,8 @@ std::string NewButton(const std::string& options, std::string_view name, std::st
 // isn't what we expect.
 //   PLAY BALL! (StartButton1) ... EXTRA GAME MODES (11), ONLINE (9, was XBOX LIVE),
 //   OPTIONS (8), STRATEGY GUIDE (10), RECOMP SETTINGS, EXIT GAME
-std::string PatchMainMenu(std::string_view original) {
+// Without online play the ONLINE row is left out and the rows below move up.
+std::string PatchMainMenu(std::string_view original, bool with_online) {
   std::string text;
   size_t from = 0, start, end;
   while (FindBlock(original, "cFEWidget textback_all\n{\n", from, start, end)) {
@@ -166,26 +168,38 @@ std::string PatchMainMenu(std::string_view original) {
   // Rows 0.04861 apart; STRATEGY GUIDE (0.61806 on screen: its own Y is
   // off, its children move it a row down) is the last of the game's.
   const std::string recomp = NewButton(options, "StartButtonRecomp", "StartButton10",
-                                       "StartButtonExit", kRecompSettings, "0.66667",
+                                       "StartButtonExit", kRecompSettings,
+                                       with_online ? "0.66667" : "0.61806",
                                        kLabels[0]);
   const std::string exit = NewButton(options, "StartButtonExit", "StartButtonRecomp",
-                                     "StartButton1", kExitGame, "0.71528", kLabels[1]);
+                                     "StartButton1", kExitGame,
+                                     with_online ? "0.71528" : "0.66667", kLabels[1]);
   if (recomp.empty() || exit.empty()) return {};
   const std::string old_first = first, old_online = online, old_guide = guide;
+  if (!with_online) {
+    const std::string old_extra = extra, old_options = options;
+    if (!ReplaceOnce(extra, "onDown=\"FOC:StartButton9\"", "onDown=\"FOC:StartButton8\"") ||
+        !ReplaceOnce(options, "onUp=\"FOC:StartButton9\"", "onUp=\"FOC:StartButton11\"") ||
+        !SetY(options, "0.52084") || !SetY(guide, "0.51389") ||
+        !ReplaceOnce(text, old_extra, extra) || !ReplaceOnce(text, old_options, options) ||
+        !ReplaceOnce(text, old_online, ""))
+      return {};
+  }
   if (!ReplaceOnce(first, "onUp=\"FOC:StartButton10\"", "onUp=\"FOC:StartButtonExit\"") ||
-      !ReplaceOnce(online, "onSelect=\"ACT:OnlineMenu\"",
-                   "onSelect=\"ACT:" + std::string(kRecompOnline) + "\"") ||
+      (with_online && !ReplaceOnce(online, "onSelect=\"ACT:OnlineMenu\"",
+                   "onSelect=\"ACT:" + std::string(kRecompOnline) + "\"")) ||
       // Its glow behind the label is a picture of the words XBOX LIVE. The
       // strategy guide (GlossarySelector) has an ONLINE heading with the
       // same text layout and its own glow picture in mainmenu.tex: that one,
       // placed as there (its parent box sits 0.03971 further right, its
       // label 0.00146 further right than ours).
-      !ReplaceOnce(online,
+      (with_online && !ReplaceOnce(online,
                    "File=\"m_xboxlive.bct\"\nX=0.56626\nY=-0.29418\nW=0.46314\nH=1.61786\n",
-                   "File=\"m_online.bct\"\nX=0.44486\nY=-1.00003\nW=0.69205\nH=2.91193\n") ||
+                   "File=\"m_online.bct\"\nX=0.44486\nY=-1.00003\nW=0.69205\nH=2.91193\n")) ||
       !ReplaceOnce(guide, "onDown=\"FOC:StartButton1\"", "onDown=\"FOC:StartButtonRecomp\""))
     return {};
-  if (!ReplaceOnce(text, old_first, first) || !ReplaceOnce(text, old_online, online) ||
+  if (!ReplaceOnce(text, old_first, first) ||
+      (with_online && !ReplaceOnce(text, old_online, online)) ||
       !ReplaceOnce(text, old_guide, guide + recomp + exit))
     return {};
   if (text.size() > original.size()) return {};
@@ -261,13 +275,14 @@ extern "C" REX_FUNC(sub_8240BD00) {
   if (!buffer || !out_size_ptr || LoadBE32(GuestPtr(base, out_size_ptr)) != kTitleSize) return;
   char* text = reinterpret_cast<char*>(GuestPtr(base, buffer));
   if (std::string_view(text, kTitleStart.size()) != kTitleStart) return;
-  const std::string patched = PatchMainMenu(std::string_view(text, kTitleSize));
+  const std::string patched = PatchMainMenu(std::string_view(text, kTitleSize), tb2::OnlineAvailable());
   if (patched.size() != kTitleSize) {
     REXLOG_WARN("Main menu: title.txt not as expected, left as it is");
     return;
   }
   std::memcpy(text, patched.data(), patched.size());
-  REXLOG_INFO("Main menu: RECOMP SETTINGS and EXIT GAME added, ONLINE asks Host / Join");
+  REXLOG_INFO("Main menu: RECOMP SETTINGS and EXIT GAME added, {}",
+              tb2::OnlineAvailable() ? "ONLINE asks Host / Join" : "ONLINE left out");
 }
 
 // sub_824A35D0(table, id): the string for an ID (a guest char*). Our labels,

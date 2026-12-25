@@ -36,6 +36,7 @@ rexglue_project(thebigs2 OUTPUT_DIR generated/default)
 # which replace weak symbols of the generated code). src/main.cpp stays on the
 # executable.
 set(THEBIGS2_SOURCES
+    src/achievements_view.cpp
     src/app_services.cpp
     src/bink_video.cpp
     src/button_icons.cpp
@@ -136,4 +137,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64
                 "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/src/glibc_compat.h")
         endif()
     endforeach()
+endif()
+
+# The PS5 link step also packages the title: run it again when what it packages changes.
+if(PS5)
+    file(GLOB _tb2_ps5_packaged CONFIGURE_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/ps5/sce_sys/*
+        ${CMAKE_CURRENT_SOURCE_DIR}/ps5/shader-seed.local/*)
+    set_property(TARGET thebigs2 APPEND PROPERTY LINK_DEPENDS
+        ${_tb2_ps5_packaged}
+        ${CMAKE_CURRENT_SOURCE_DIR}/ps5/link-title.sh
+        ${CMAKE_CURRENT_SOURCE_DIR}/ps5/build-number.txt)
 endif()

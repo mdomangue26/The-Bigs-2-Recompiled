@@ -20,6 +20,7 @@
 #include <rex/hid/input_system.h>
 #include <rex/logging/log_category.h>
 
+#include "achievements_view.h"
 #include "app_services.h"
 #include "button_icons.h"
 #include "game_settings.h"
@@ -35,6 +36,7 @@ namespace fs = std::filesystem;
 
 // The tab after the settings' sections (player_editor.h).
 constexpr std::string_view kPlayersTab = "Edit Player";
+constexpr std::string_view kAchievementsTab = "Achievements";
 constexpr const char* kNoHelp = "Pick a setting to see what it does.";
 
 // A value a setting can take: its TOML literal (empty: automatic, the line
@@ -147,10 +149,11 @@ std::vector<Item> Items() {
         {"4", "4x (5120x2880)"}},
        deck || mac ? "1" : "2"},
       {"render_target_path_vulkan", "Graphics", "EDRAM emulation",
-       "FSI: accurate, needed at 2x and up with the game's MSAA. Host: faster. GPUs without "
-       "fragment shader interlock always use host.",
+       ps5 ? "Host: the default here, and the one tested on the console. FSI: the desktop's."
+           : "FSI: accurate, needed at 2x and up with the game's MSAA. Host: faster. GPUs without "
+             "fragment shader interlock always use host.",
        Kind::kChoice, {{"\"fsi\"", "FSI (accurate)"}, {"\"host\"", "Host render targets"}},
-       deck || mac ? "\"host\"" : "\"fsi\""},
+       deck || mac || ps5 ? "\"host\"" : "\"fsi\""},
       {"anisotropic_override", "Graphics", "Texture filtering",
        "Forcing anisotropic filtering sharpens the field and the stands at a distance.",
        Kind::kChoice,
@@ -168,8 +171,11 @@ std::vector<Item> Items() {
        Kind::kChoice, {{"\"original\"", "Original"}, {"\"daylight\"", "Daylight"}},
        "\"original\"", true},
       {"frame_rate", "Graphics", "Frame rate in matches",
-       "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
-       "desktop); go back to 30 if it stutters. Online matches always run at 30.",
+       OnlineAvailable()
+           ? "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
+             "desktop); go back to 30 if it stutters. Online matches always run at 30."
+           : "30 is the game's own. 60 is experimental: try it at 1x, and go back to 30 if it "
+             "stutters.",
        Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps (experimental)"}}, "30", true},
       {"button_icons", "Controls", "Button icons",
        "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "
@@ -329,6 +335,7 @@ class SettingsMenu final : public Dialog {
       auto at = std::find(tabs.begin(), tabs.end(), std::string_view("Graphics"));
       tabs.insert(at == tabs.end() ? at : at + 1, kPlayersTab);
     }
+    tabs.push_back(kAchievementsTab);
     const int tab_count = int(tabs.size());
     if (!typing) {
       if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false))
@@ -340,6 +347,7 @@ class SettingsMenu final : public Dialog {
     // After the switch: decided before it, the frame that left the player editor
     // drew the editor once more and used up the new tab's first-row focus.
     const bool players_tab = tabs[tab_] == kPlayersTab;
+    const bool achievements_tab = tabs[tab_] == kAchievementsTab;
 
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(io.DisplaySize);
@@ -371,7 +379,7 @@ class SettingsMenu final : public Dialog {
       return help_font->CalcTextSizeA(21 * s, FLT_MAX, help_wrap, text).y;
     };
     float help_text_h = std::max(last_help_text_h_, help_height(kNoHelp));
-    if (!players_tab) {
+    if (!players_tab && !achievements_tab) {
       for (const Item& item : items_) {
         if (item.help && std::string_view(item.section) == tabs[tab_])
           help_text_h = std::max(help_text_h, help_height(item.help));
@@ -392,9 +400,14 @@ class SettingsMenu final : public Dialog {
     th::DrawPadButton(dl, ImVec2(x0 + 30 * s, tabs_y + tabs_h * 0.5f), glyph_r, "LB");
     th::DrawPadButton(dl, ImVec2(x1 - 30 * s, tabs_y + tabs_h * 0.5f), glyph_r, "RB");
     {
-      const float tab_px = 27 * s;
-      float total = 0;
+      float tab_px = 27 * s, total = 0;
       for (auto t : tabs) total += th::TextSize(th::Face::kDisplay, tab_px, th::Upper(t)).x;
+      // All the tabs between the two buttons, smaller if they need it.
+      const float room = width - 110 * s - 24 * s * float(tab_count - 1);
+      if (total > room) {
+        tab_px *= room / total;
+        total = room;
+      }
       const float gap = std::max(24 * s, (width - 140 * s - total) / std::max(1, tab_count));
       float x = (x0 + x1) * 0.5f - (total + gap * (tab_count - 1)) * 0.5f;
       ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
@@ -435,6 +448,14 @@ class SettingsMenu final : public Dialog {
       }
       player_help_.clear();
       players_.Draw(s, rows_max.x - rows_min.x, &player_help_);
+      if (!player_help_.empty()) help = player_help_.c_str();
+    } else if (achievements_tab) {
+      if (first_frame_) {
+        achievements_.FocusTop();
+        first_frame_ = false;
+      }
+      player_help_.clear();
+      achievements_.Draw(s, rows_max.x - rows_min.x, &player_help_);
       if (!player_help_.empty()) help = player_help_.c_str();
     } else {
       ImDrawList* rl = ImGui::GetWindowDrawList();
@@ -576,7 +597,7 @@ class SettingsMenu final : public Dialog {
       const char* text = help ? help : kNoHelp;
       dl->AddText(font, 21 * s, ImVec2(h0.x + 12 * s, h0.y + 8 * s), th::kWhite, text, nullptr, wrap);
       // The tallest so far on the player editor, so its box grows but never jumps back.
-      last_help_text_h_ = players_tab ? std::max(last_help_text_h_, help_height(text)) : 0;
+      last_help_text_h_ = players_tab || achievements_tab ? std::max(last_help_text_h_, help_height(text)) : 0;
       if (!message_.empty()) {  // under the help text
         const float help_bottom = h0.y + 8 * s + help_height(text);
         dl->AddText(font, 19 * s, ImVec2(h0.x + 12 * s, std::max(help_bottom + 4 * s, h1.y - 27 * s)),
@@ -617,6 +638,7 @@ class SettingsMenu final : public Dialog {
       ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
       for (int k = int(std::size(prompts)) - 1; k >= 0; --k) {
         const Prompt& p = prompts[k];
+        if (achievements_tab && p.action == 0) continue;  // nothing to change there
         const float tw = th::TextSize(th::Face::kDisplay, px, p.label).x;
         const float gw = th::PadButtonWidth(p.button, r);
         const float x_start = x - tw - 8 * s - gw;
@@ -732,8 +754,9 @@ class SettingsMenu final : public Dialog {
   std::vector<std::string> loaded_, values_;  // TOML literals ("" = automatic)
   std::string message_;
   PlayerEditor players_;
-  std::string player_help_;
-  float last_help_text_h_ = 0;  // the player editor's help text, last frame
+  AchievementsView achievements_;
+  std::string player_help_;     // the player editor's or the achievements' help text
+  float last_help_text_h_ = 0;  // its height, last frame
   bool first_frame_ = true;
   bool typing_was_active_ = false;
   int tab_ = 0;

@@ -205,6 +205,11 @@ for picture in pic0 pic1; do
     local_picture="$(dirname "$icon")/$picture.local.dds"
     [[ -f $local_picture ]] && cp "$local_picture" "$app/sce_sys/$picture.dds"
 done
+# The game's shader list (ps5/merge-shaders.py), built on the first start. It holds shader code from
+# the game, so git ignores it; without it the shaders are built as they first appear.
+rm -rf "$app/shader-seed"
+shader_seed="$(dirname "$param_template")/../shader-seed.local"
+[[ -d $shader_seed ]] && cp -r "$shader_seed" "$app/shader-seed"
 (cd "$vulkan/runtime" && sha256sum --check --strict --quiet libc.prx.sha256)
 cp "$vulkan/runtime/libc.prx" "$app/sce_module/libc.prx"
 mv "$work/eboot.elf.new" "$output"

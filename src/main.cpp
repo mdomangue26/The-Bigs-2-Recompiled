@@ -27,6 +27,7 @@
 
 #include "generated/default/thebigs2_init.h"
 
+#include "achievements_view.h"
 #include "app_services.h"
 #include "first_launch.h"
 #include "game_settings.h"
@@ -192,9 +193,10 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
       SetDefault("gpu.anisotropic_override", "-1");
       SetDefault("hid.mnk_mode", "false");
     } else if (tb2::Ps5Profile()) {
-      // PlayStation 5: 2x through the same accurate path as the desktop, PlayStation buttons (also
-      // for a settings file without the line), pads only.
-      SetDefault("gpu.vulkan.render_target_path", "fsi");
+      // PlayStation 5: 2x through host render targets (the fragment shader interlock path is
+      // untested in the console's driver),
+      // PlayStation buttons (also for a settings file without the line), pads only.
+      SetDefault("gpu.vulkan.render_target_path", "host");
       SetDefault("hid.mnk_mode", "false");
       SetDefault("tb2.button_icons", "playstation");
     } else if (tb2::MacProfile()) {
@@ -245,7 +247,8 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
     event_listener_ = GetUI().AddEventListener(*this);
     tb2::InitMainMenuEntries([] { tb2::RequestQuit("main menu"); });
     tb2::InitSettingsMenu(config_path_);
-    tb2::InitOnlineMenu(config_path_);
+    if (tb2::OnlineAvailable()) tb2::InitOnlineMenu(config_path_);
+    tb2::InitAchievementToast(GetUI());
     TB2_InitRenderDocCapture();
 #if defined(TB2_RENDER_TRACE)
     TB2TraceInit(GetTitleRuntime().GetTitlePaths().game_root.Get().parent_path() / "traces");

@@ -338,6 +338,8 @@ bool MacProfile() {
 
 bool Ps5Profile() { return REX_PLATFORM_PS5 != 0; }
 
+bool OnlineAvailable() { return !Ps5Profile() && !std::getenv("TB2_NO_ONLINE"); }
+
 bool SteamDeckProfile() {
   static const bool deck = [] {
     const char* profile = std::getenv("TB2_PROFILE");
@@ -436,6 +438,8 @@ constexpr const char* kPs5Header = R"TOML(# PlayStation 5 build. The game render
 # shows PlayStation buttons. resolution_scale = 3 renders at 3840x2160, which
 # may not hold 30 fps in matches. The console has one screen and no keyboard,
 # so the window, monitor and key settings below do nothing here.
+# EDRAM emulation is "host" here since test build 6: "fsi" is not tested much on
+# the console.
 #
 )TOML";
 
@@ -461,6 +465,7 @@ std::string ConfigTemplate() {
     return kMacHeader + text;
   }
   if (Ps5Profile()) {
+    set("render_target_path_vulkan = \"fsi\"", "render_target_path_vulkan = \"host\"");
     set("button_icons = \"xbox\"", "button_icons = \"playstation\"");
     set("mnk_mode = true", "mnk_mode = false");
     return kPs5Header + text;
@@ -523,6 +528,19 @@ void UpgradeConfigFile(const fs::path& config_path) {
         text += section;
       }
     }
+  }
+  // The first PS5 builds wrote "fsi", and "host" did nothing in them. Once: the note stays in the
+  // file, so "fsi" can be picked again afterwards.
+  constexpr std::string_view kPs5HostNote = "# EDRAM emulation is \"host\" here since test build 6";
+  if (Ps5Profile() && text.find(kPs5HostNote) == std::string::npos) {
+    SaveConfigValue(config_path, "render_target_path_vulkan", "\"host\"");
+    std::ofstream out(config_path, std::ios::binary | std::ios::app);
+    if (out) out << "\n" << kPs5HostNote << ": \"fsi\" is\n# not tested much on the console.\n";
+    out.close();
+    std::ifstream in(config_path, std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    text = ss.str();
   }
   // The value of a top-level `key = ...` line (last one wins, trailing comment
   // dropped), "" if the file has none.

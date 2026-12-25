@@ -31,6 +31,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 - **Online play** against a friend, over the internet or a home network:
   **ONLINE** on the main menu lets you host a game or join one by IP
   address (see [Online play](#online-play)).
+- **Achievements list**: the settings menu's Achievements tab shows every
+  achievement and what is unlocked, and the unlock pop-ups are larger.
 - **Main menu additions**: RECOMP SETTINGS and EXIT GAME at the bottom.
 - **Controller button remapping** and **keyboard controls**, both editable in
   the settings menu.
