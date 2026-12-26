@@ -1,7 +1,7 @@
 # The Bigs 2 — PC port (static recompilation)
 
-A native Linux, Windows and Mac port of *The Bigs 2* (Xbox 360, 2K Sports, 2009),
-made by recompiling the original Xbox 360 executable to C++ with the
+A native Linux, Windows, Mac and PlayStation 5 port of *The Bigs 2* (Xbox 360,
+2K Sports, 2009), made by recompiling the original Xbox 360 executable to C++ with the
 [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk).
 
 **No game files are included.** You need your own copy of the disc (an `.iso`
@@ -12,7 +12,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 ## Features
 
 - **Runs natively** on Linux (desktop and Steam Deck AppImages), Windows, and
-  Apple Silicon Macs (**experimental**, see [Mac](#mac)).
+  Apple Silicon Macs (**experimental**, see [Mac](#mac)), and on jailbroken
+  PlayStation 5 consoles (see [PlayStation 5](#playstation-5)).
 - **Sharper picture**: renders at 2x (1440p) by default, with 1x and 3x (4K)
   available.
 - **Ultrawide screens**: `aspect_ratio = "ultrawide"` (settings menu: *Aspect
@@ -52,6 +53,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
    - Steam Deck: `TheBigs2-SteamDeck-x86_64.AppImage`
    - Windows: `TheBigs2-windows-x64.zip` (unzip it)
    - Mac (Apple Silicon): `TheBigs2-macos-arm64.zip` (see [Mac](#mac))
+   - PlayStation 5 (jailbroken): a separate download, see
+     [PlayStation 5](#playstation-5)
 
    Or build it yourself (see **[Building](docs/BUILDING.md)**).
 2. Put it in a folder of its own, ideally with your `.iso` next to it.
@@ -242,6 +245,25 @@ It renders at 1x by default. On a fast Mac, try `resolution_scale = 2` with
 whether your GPU can use `fsi` (without it, keep 1x). Quit with **F10**, EXIT
 GAME, or **Back + Start** held 2 seconds on a controller.
 
+## PlayStation 5
+
+A separate release for jailbroken consoles, tested on a base PS5 with firmware
+14.40. It isn't the *latest* release on the Releases page, so use this link:
+**[The Bigs 2 Recompiled 1.6 for PlayStation 5](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases/tag/ps5-v1.6)**.
+
+1. Extract `TheBigs2-PS5.zip` and copy the folder `PPSA99262` to
+   `/data/homebrew/PPSA99262/` on the console (FTP).
+2. Copy your game's extracted files (the folder with `default.xex`) to
+   `/data/homebrew/PPSA99262/game/`.
+3. Start it from the home screen, once your homebrew mounter shows it there.
+
+It renders at 2x (2560x1440) with PlayStation buttons, and 60 fps in matches is
+an option that works well at 2x. Hold **Create + Triangle** for a second for the
+settings menu, or **Create + Options** for 2 seconds to quit. There is no online
+play on the PS5 yet.
+
+More on installing, the defaults and building it: [docs/PS5.md](https://github.com/mdomangue26/The-Bigs-2-Recompiled/blob/ps5-port/docs/PS5.md).
+
 ## Editing players
 
 The settings menu's **EDIT PLAYER** tab (LB / RB to get there) edits
@@ -297,6 +319,10 @@ again.
 - **[kn1meR](https://github.com/kn1meR)**: modding. He made the original
   [The Bigs 2 Editor](https://github.com/kn1meR/The-Bigs2-Editor), which the
   editor linked under [Modding](#modding) is based on.
+- **[mihawk-99](https://github.com/mihawk-99)**: the PS5 toolchain and graphics
+  driver (PS5_PayloadSDK, PS5_Vulkan, PS5_VulkanTemplate).
+- **[dragonscales123](https://github.com/dragonscales123)**: rexglue-sdk-PS5 and
+  rebluePS5, which the PS5 version builds on.
 - **[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk)**: the static
   recompiler and runtime this port is built on (Xenia-derived).
 
