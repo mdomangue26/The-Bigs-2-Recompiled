@@ -43,6 +43,12 @@ it yourself, see **[Building](docs/BUILDING.md)**.
   AppImage or the Windows `.exe`.
 - Saving and loading work.
 
+## Support
+
+If you enjoy the port and want to support its development, you can leave a tip
+on Ko-fi: **[ko-fi.com/mdomangue](https://ko-fi.com/mdomangue)**. It's entirely
+optional; the port is free, and every feature is available to everyone.
+
 ## Getting started
 
 1. Download the latest release from the
