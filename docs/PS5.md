@@ -22,6 +22,8 @@ newest log with a problem report.
 
 - Renders at 2560x1440 (`resolution_scale = 2`). 3x (3840x2160) can be picked in Recomp Settings;
   it may not hold 30 fps.
+- Matches run at the game's 30 fps. 60 (`frame_rate = 60`, or Recomp Settings) works well at 2x; it
+  hasn't been tested at 3x.
 - PlayStation button icons.
 - Hold Create + Triangle for a second for Recomp Settings; Create + Options for 2 seconds to quit.
 - Host render targets (`render_target_path_vulkan = "host"`). The desktop's `"fsi"` depends on the

@@ -142,8 +142,10 @@ std::vector<Item> Items() {
        Kind::kChoice, {{"\"vulkan\"", "Vulkan"}, {"\"d3d12\"", "Direct3D 12"}}, "\"vulkan\""},
 #endif
       {"resolution_scale", "Graphics", "Render scale",
-       "Internal resolution. Higher is sharper and slower. 1x on GPUs without fragment "
-       "shader interlock and with 60 fps.",
+       ps5 ? "Internal resolution. Higher is sharper and slower. 2x works well, also with 60 fps; "
+             "3x may not hold 30 fps in matches."
+           : "Internal resolution. Higher is sharper and slower. 1x on GPUs without fragment "
+             "shader interlock and with 60 fps.",
        Kind::kChoice,
        {{"1", "1x (1280x720)"}, {"2", "2x (2560x1440)"}, {"3", "3x (3840x2160)"},
         {"4", "4x (5120x2880)"}},
@@ -171,12 +173,12 @@ std::vector<Item> Items() {
        Kind::kChoice, {{"\"original\"", "Original"}, {"\"daylight\"", "Daylight"}},
        "\"original\"", true},
       {"frame_rate", "Graphics", "Frame rate in matches",
-       OnlineAvailable()
-           ? "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
-             "desktop); go back to 30 if it stutters. Online matches always run at 30."
-           : "30 is the game's own. 60 is experimental: try it at 1x, and go back to 30 if it "
-             "stutters.",
-       Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps (experimental)"}}, "30", true},
+       ps5 ? "30 is the game's own. 60 is smoother and works well at 2x; it hasn't been tested "
+             "at 3x."
+           : "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
+             "desktop); go back to 30 if it stutters. Online matches always run at 30.",
+       Kind::kChoice, {{"30", "30 fps"}, {"60", ps5 ? "60 fps" : "60 fps (experimental)"}}, "30",
+       true},
       {"button_icons", "Controls", "Button icons",
        "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "
        "change, not what the buttons do. Applies at once; the buttons over the bases and the "

@@ -182,7 +182,8 @@ day_lighting = "original"
 #        but it needs a fast CPU and GPU:
 #        - desktop: holds 60 at resolution_scale = 1; at 2 the GPU may fall
 #          short (about 53 fps on an RTX 4060), which looks worse than 30;
-#        - Steam Deck: holds 60 in gameplay, slows down during transitions.
+#        - Steam Deck: holds 60 in gameplay, slows down during transitions;
+#        - PlayStation 5: works well at 2, not tested at 3.
 #        If it stutters, go back to 30.
 #   Online matches always run at 30.
 frame_rate = 30
@@ -385,7 +386,8 @@ constexpr const char* kFrameRateSection = R"TOML(
 #        but it needs a fast CPU and GPU:
 #        - desktop: holds 60 at resolution_scale = 1; at 2 the GPU may fall
 #          short (about 53 fps on an RTX 4060), which looks worse than 30;
-#        - Steam Deck: holds 60 in gameplay, slows down during transitions.
+#        - Steam Deck: holds 60 in gameplay, slows down during transitions;
+#        - PlayStation 5: works well at 2, not tested at 3.
 #        If it stutters, go back to 30.
 #   Online matches always run at 30.
 frame_rate = 30
@@ -436,8 +438,9 @@ constexpr const char* kMacHeader = R"TOML(# Mac build. The game renders at its o
 
 constexpr const char* kPs5Header = R"TOML(# PlayStation 5 build. The game renders at 2560x1440 (resolution_scale = 2) and
 # shows PlayStation buttons. resolution_scale = 3 renders at 3840x2160, which
-# may not hold 30 fps in matches. The console has one screen and no keyboard,
-# so the window, monitor and key settings below do nothing here.
+# may not hold 30 fps in matches. frame_rate = 60 works well at 2. The console has
+# one screen and no keyboard, so the window, monitor and key settings below do
+# nothing here.
 # EDRAM emulation is "host" here since test build 6: "fsi" is not tested much on
 # the console.
 #
