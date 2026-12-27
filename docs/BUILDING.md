@@ -61,6 +61,7 @@ current releases but not this version of the game: the SDK's API changed.)
 | No build stamp under the F3 overlay | Debug text over the bottom of the screen |
 | `EDRAM path:` log line | No way to tell whether the GPU runs the `fsi` path |
 | Controller button remapping (`hid.sdl.padbind_*`) | The settings menu's Controller tab does nothing |
+| `SetPromptFactory` | The game doesn't build (its on-screen keyboard uses it) |
 | Online play (from [MatRanc's SDK fork](https://github.com/MatRanc/rexglue-sdk/tree/tb2-online)), on top of the upstream socket fixes: socket ioctls and one-byte options, `WSARecv` / `WSASend`, `XNetXnAddrToInAddr`, Live startup notifications, an empty friends list, the offline stats lookup, and the `kernel.fake_xbox_live` / `kernel.user_name` settings the game switches on at ONLINE | ONLINE can't sign in or connect |
 
 ## 2. Game files
