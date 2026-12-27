@@ -26,6 +26,7 @@
 #include "game_settings.h"
 #include "imgui_gamepad.h"
 #include "player_editor.h"
+#include "prompt.h"
 #include "settings.h"
 #include "ui_theme.h"
 
@@ -777,7 +778,7 @@ void ToggleSettingsMenu() {
   PostToUI([] {
     if (g_menu) {
       g_menu->RequestClose();
-    } else {
+    } else if (!PromptOpen()) {  // two would share the controller
       g_menu = new SettingsMenu();  // the UI system deletes it after it closes
       ShowDialog(g_menu);
     }
@@ -787,7 +788,7 @@ void ToggleSettingsMenu() {
 void OpenSettingsMenu() {
   if (!g_state.initialized) return;
   PostToUI([] {
-    if (!g_menu) {
+    if (!g_menu && !PromptOpen()) {
       g_menu = new SettingsMenu();
       ShowDialog(g_menu);
     }

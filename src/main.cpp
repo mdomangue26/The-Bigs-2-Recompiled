@@ -34,6 +34,7 @@
 #include "game_settings.h"
 #include "main_menu_entry.h"
 #include "online_menu.h"
+#include "prompt.h"
 #include "settings.h"
 #include "settings_menu.h"
 #include "ui_theme.h"
@@ -238,6 +239,7 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
   rex::Result<void> OnInit() override {
     if (auto base = TitleApp::OnInit(); !base) return base;
     tb2::SetSystems(&GetUI(), &GetInput());
+    tb2::InstallPrompts(GetUI());
 
     // The game's look for every overlay, and the setup screen's fonts.
     tb2::AddFirstLaunchFonts(&GetUI().GetFonts());

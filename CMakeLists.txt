@@ -50,6 +50,7 @@ set(THEBIGS2_SOURCES
     src/online.cpp
     src/online_menu.cpp
     src/player_db.cpp
+    src/prompt.cpp
     src/player_editor.cpp
     src/settings_menu.cpp
     src/ui_theme.cpp
