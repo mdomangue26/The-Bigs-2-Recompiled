@@ -1,6 +1,6 @@
 // thebigs2 - the console's own pop-ups (the on-screen keyboard for names, message boxes), drawn
-// like the game's menus and usable with a controller. The SDK's stand-ins need a keyboard or a
-// mouse, which a PlayStation 5 doesn't have here.
+// like the game's menus and usable with a controller, a keyboard or a mouse. The SDK's stand-ins
+// can't be used with a controller.
 #pragma once
 
 namespace rex::ui {

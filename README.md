@@ -39,6 +39,8 @@ it yourself, see **[Building](docs/BUILDING.md)**.
   the settings menu.
 - **PlayStation button icons** (optional): *Button icons* on the settings menu's
   Controls tab shows PlayStation buttons in the game's prompts and menus.
+- **On-screen keyboard**: name your created player with a controller, a
+  keyboard or a mouse.
 - **Player editor**: change any player's ratings, pitches and special ability
   in the settings menu (see [Editing players](#editing-players)).
 - **Portable**: settings, saves, logs and the extracted game live next to the

@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cmath>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -55,14 +56,18 @@ class Prompt final : public Dialog {
     if (config_.title.empty()) config_.title = config_.text_input ? "Enter text" : "Message";
     REXLOG_INFO("Prompt: {} open, flags {:X}, up to {} characters",
                 config_.text_input ? "keyboard" : "message", config_.keyboard_flags, limit_);
+    SDL_AddEventWatch(&OnSDLEvent, this);
   }
 
-  ~Prompt() override { --g_open; }  // a prompt left without an answer counts as canceled
+  ~Prompt() override {  // a prompt left without an answer counts as canceled
+    SDL_RemoveEventWatch(&OnSDLEvent, this);
+    --g_open;
+  }
 
  protected:
   void OnDraw(ImGuiIO& io) override {
     gamepads_.Feed(io);
-    ReadKeyboard();
+    ReadEvents();
     s_ = std::clamp(io.DisplaySize.y / 720.0f, 0.75f, 4.0f);
 
     ImGui::SetNextWindowPos(ImVec2(0, 0));
@@ -112,30 +117,48 @@ class Prompt final : public Dialog {
                Pressed(ImGuiKey_UpArrow, true));
   }
 
-  // A real keyboard, from SDL (the SDK's ImGui doesn't get Enter or text here). Keys already down
-  // when the prompt opened count once released.
-  void ReadKeyboard() {
-    typed_.clear();
-    enter_ = false;
-    int count = 0;
-    const bool* keys = SDL_GetKeyboardState(&count);
-    if (!keys) return;
-    const SDL_Keymod mod = SDL_GetModState();
-    const int n = std::min<int>(count, int(keys_down_.size()));
-    for (int i = 0; i < n; ++i) {
-      const bool down = keys[i];
-      const bool hit = down && !keys_down_[i] && !first_keys_;
-      keys_down_[i] = down;
-      if (!hit) continue;
-      const auto code = SDL_Scancode(i);
-      if (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_KP_ENTER) {
-        enter_ = true;
-      } else if (!(mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI))) {
-        const SDL_Keycode key = SDL_GetKeyFromScancode(code, mod, false);
-        if (key >= 0x20 && key < 0x7F) typed_ += char(key);
-      }
+  // The real keyboard and the mouse, from SDL's events: asking once a frame what is down would miss
+  // a quick tap at a low frame rate. Called by SDL, on any thread.
+  static bool SDLCALL OnSDLEvent(void* self, SDL_Event* event) {
+    auto& prompt = *static_cast<Prompt*>(self);
+    if (event->type != SDL_EVENT_KEY_DOWN && event->type != SDL_EVENT_KEY_UP &&
+        event->type != SDL_EVENT_MOUSE_BUTTON_DOWN)
+      return true;
+    std::lock_guard lock(prompt.events_mutex_);
+    if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+      if (event->button.button == SDL_BUTTON_LEFT) prompt.pending_click_ = true;
+      return true;
     }
-    first_keys_ = false;
+    const SDL_Scancode code = event->key.scancode;
+    if (size_t(code) >= prompt.keys_down_.size()) return true;
+    const bool down = event->type == SDL_EVENT_KEY_DOWN;
+    // A key held since before the prompt opened only repeats: it doesn't count until released.
+    const bool fresh = down && (!event->key.repeat || prompt.keys_down_[code]);
+    prompt.keys_down_[code] = fresh;
+    if (!fresh) return true;
+    const SDL_Keymod mod = event->key.mod;
+    if (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_KP_ENTER) {
+      if (!event->key.repeat) prompt.pending_ += '\n';
+    } else if (code == SDL_SCANCODE_BACKSPACE) {
+      prompt.pending_ += '\b';
+    } else if (!(mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI))) {
+      const SDL_Keycode key = SDL_GetKeyFromScancode(code, mod, false);
+      if (key >= 0x20 && key < 0x7F) prompt.pending_ += char(key);
+    }
+    return true;
+  }
+
+  // What came in since the last frame, in order. Typing stops at Enter.
+  void ReadEvents() {
+    std::string typed;
+    {
+      std::lock_guard lock(events_mutex_);
+      typed.swap(pending_);
+      click_ = std::exchange(pending_click_, false);
+    }
+    const size_t enter = typed.find('\n');
+    enter_ = enter != std::string::npos;
+    typed_ = typed.substr(0, enter);
   }
 
   void Finish(rex::ui::PromptResult result) {
@@ -254,8 +277,8 @@ class Prompt final : public Dialog {
     const float s = s_;
     if (const int dx = MoveX()) MoveSelection(dx, 0);
     else if (const int dy = MoveY()) MoveSelection(0, dy);
-    for (char c : typed_) Type(c);
-    if (Pressed(ImGuiKey_Backspace, true) || Pressed(ImGuiKey_GamepadFaceLeft, true)) Delete();
+    for (char c : typed_) c == '\b' ? Delete() : Type(c);
+    if (Pressed(ImGuiKey_GamepadFaceLeft, true)) Delete();
     if (Pressed(ImGuiKey_GamepadFaceUp, true)) Type(' ');
     if (Pressed(ImGuiKey_GamepadL1) && HasLetters()) NextShift();
     const Key* press = Pressed(ImGuiKey_GamepadFaceDown) ? &keys_[selected_] : nullptr;
@@ -315,7 +338,7 @@ class Prompt final : public Dialog {
       const ImVec2 k1(k0.x + key.w * key_w - gap, k0.y + key_h - gap);
       const bool hover = ImGui::IsMouseHoveringRect(k0, k1);
       if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) selected_ = i, column_ = -1;
-      if (hover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) press = &key;
+      if (hover && click_) press = &key;
       const bool selected = i == selected_;
       const bool lit = key.kind == KeyKind::kShift && shift_ != Shift::kOff;
       const bool off = key.kind == KeyKind::kDone && !CanFinish();
@@ -402,7 +425,7 @@ class Prompt final : public Dialog {
       const ImVec2 r0(x0 + pad, py + pad + body_h + row_h * float(i)), r1(x1 - pad, r0.y + row_h - 5 * s);
       const bool hover = ImGui::IsMouseHoveringRect(r0, r1);
       if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) selected_ = i;
-      if (hover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) choice = i;
+      if (hover && click_) choice = i;
       if (i == selected_) {
         th::DrawGoldBand(dl, r0, r1);
         th::DrawBaseballCursor(dl, ImVec2(r0.x + 20 * s, (r0.y + r1.y) * 0.5f), r1.y - r0.y, s);
@@ -471,10 +494,13 @@ class Prompt final : public Dialog {
   std::vector<std::string> buttons_;
   int selected_ = 0;  // a key or a button
 
+  std::mutex events_mutex_;  // guards the next three
   std::array<bool, SDL_SCANCODE_COUNT> keys_down_{};
-  bool first_keys_ = true;
-  std::string typed_;
+  std::string pending_;
+  bool pending_click_ = false;
+  std::string typed_;  // this frame's
   bool enter_ = false;
+  bool click_ = false;
 };
 
 }  // namespace
