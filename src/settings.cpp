@@ -178,7 +178,7 @@ day_lighting = "original"
 # --- Frame rate --------------------------------------------------------------
 # Frame rate in matches: 30 or 60. Menus always run at 60.
 #   30 = the game's own cap, as on the Xbox 360 (default).
-#   60 = EXPERIMENTAL. Game speed stays correct (the game steps by real time),
+#   60 = smoother. Game speed stays correct (the game steps by real time),
 #        but it needs a fast CPU and GPU:
 #        - desktop: holds 60 at resolution_scale = 1; at 2 the GPU may fall
 #          short (about 53 fps on an RTX 4060), which looks worse than 30;
@@ -382,7 +382,7 @@ constexpr const char* kFrameRateSection = R"TOML(
 # --- Frame rate --------------------------------------------------------------
 # Frame rate in matches: 30 or 60. Menus always run at 60.
 #   30 = the game's own cap, as on the Xbox 360 (default).
-#   60 = EXPERIMENTAL. Game speed stays correct (the game steps by real time),
+#   60 = smoother. Game speed stays correct (the game steps by real time),
 #        but it needs a fast CPU and GPU:
 #        - desktop: holds 60 at resolution_scale = 1; at 2 the GPU may fall
 #          short (about 53 fps on an RTX 4060), which looks worse than 30;
@@ -424,7 +424,7 @@ constexpr const char* kSteamDeckHeader = R"TOML(# Steam Deck build. These defaul
 # its own 1280x720 (resolution_scale = 1), which fills the 1280x800 screen edge
 # to edge with thin bars top and bottom; host render targets (the Deck's GPU
 # can't run "fsi"); the game's own texture filtering; and no keyboard
-# controls. Matches run at the game's 30 fps; frame_rate = 60 is experimental:
+# controls. Matches run at the game's 30 fps; with frame_rate = 60
 # it holds 60 in gameplay and slows down during transitions.
 #
 )TOML";

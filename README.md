@@ -23,7 +23,7 @@ it yourself, see **[Building](docs/BUILDING.md)**.
 - **Daylight for day games** (optional): the original tints every day game
   orange, like dusk. *Day lighting* in the settings menu makes them look like
   early afternoon.
-- **Experimental 60 fps** in matches (the original runs matches at 30).
+- **Optional 60 fps** in matches (the original runs matches at 30).
 - **Steam Deck build** with Deck-tuned defaults; works in Game Mode.
 - **Setup screen** on first launch: pick your disc image and it's extracted
   once. Works with mouse, keyboard, controller and touchscreen.
@@ -175,7 +175,7 @@ hand: every setting is listed in it with an explanation. The main ones:
 | `fullscreen` | `true` | `false` for a window |
 | `display_resolution` | `"desktop"` | Window size or fullscreen mode, e.g. `"1920x1080"` |
 | `resolution_scale` | `2` (Mac, Deck: `1`) | Render scale: `1` = 720p, `2` = 1440p, `3` = 4K |
-| `frame_rate` | `30` | `60` for 60 fps in matches (**experimental**; use with `resolution_scale = 1`) |
+| `frame_rate` | `30` | `60` for 60 fps in matches (on a computer, use with `resolution_scale = 1`) |
 | `day_lighting` | `"original"` | `"daylight"` takes the orange tint out of day games (from the next match) |
 | `aspect_ratio` | `"16:9"` | On a screen that isn't 16:9: `"ultrawide"` widens the camera (21:9, 32:9), `"fill"` crops to fill, `"stretch"` distorts to fill |
 | `button_icons` | `"xbox"` | `"playstation"` shows Cross, Circle, Square, Triangle, L1, L2... in the game's prompts and menus |

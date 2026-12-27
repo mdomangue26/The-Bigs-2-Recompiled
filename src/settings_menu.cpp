@@ -175,9 +175,9 @@ std::vector<Item> Items() {
       {"frame_rate", "Graphics", "Frame rate in matches",
        ps5 ? "30 is the game's own. 60 is smoother and works well at 2x; it hasn't been tested "
              "at 3x."
-           : "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
+           : "30 is the game's own. 60 is smoother but needs a fast CPU and GPU (1x on the "
              "desktop); go back to 30 if it stutters. Online matches always run at 30.",
-       Kind::kChoice, {{"30", "30 fps"}, {"60", ps5 ? "60 fps" : "60 fps (experimental)"}}, "30",
+       Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps"}}, "30",
        true},
       {"button_icons", "Controls", "Button icons",
        "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "

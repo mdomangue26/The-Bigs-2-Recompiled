@@ -250,7 +250,7 @@ extern "C" REX_FUNC(sub_823B3310) {
 // threshold (low byte). In matches the game asks for interval 2 (30 fps);
 // menus already use 1. The game simulation steps by measured real time (the
 // update in sub_8222DF10 gets the timer delta), so 60 fps doesn't speed it up.
-// 60 is experimental: holds 60 at 1x on a desktop and in Steam Deck gameplay
+// 60 holds at 1x on a desktop and in Steam Deck gameplay
 // (slower in transitions); at 2x the FSI path is GPU-bound at ~53 fps.
 // tb2.frame_rate; the older tb2.fps_60 (true = frame_rate 60) is still honoured.
 
