@@ -59,7 +59,7 @@ optional; the port is free, and every feature is available to everyone.
    - Steam Deck: `TheBigs2-SteamDeck-x86_64.AppImage`
    - Windows: `TheBigs2-windows-x64.zip` (unzip it)
    - Mac (Apple Silicon): `TheBigs2-macos-arm64.zip` (see [Mac](#mac))
-   - PlayStation 5 (jailbroken): a separate download, see
+   - PlayStation 5 (jailbroken): `TheBigs2-PS5.zip`, see
      [PlayStation 5](#playstation-5)
 
    Or build it yourself (see **[Building](docs/BUILDING.md)**).
@@ -158,6 +158,8 @@ Good to know:
   exited match" and can host or join again without restarting.
 - Leaderboards, Lobby, roster downloads and gamer cards were Xbox Live
   services and aren't supported.
+- The two achievements that needed ranked Xbox Live matches are removed, and
+  the other 35 still add up to 1000 G.
 
 Details for developers: [docs/ONLINE.md](docs/ONLINE.md).
 
@@ -253,9 +255,9 @@ GAME, or **Back + Start** held 2 seconds on a controller.
 
 ## PlayStation 5
 
-A separate release for jailbroken consoles, tested on a base PS5 with firmware
-14.40. It isn't the *latest* release on the Releases page, so use this link:
-**[The Bigs 2 Recompiled 1.6 for PlayStation 5](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases/tag/ps5-v1.6)**.
+For jailbroken consoles, tested on a base PS5 with firmware 14.40. The download,
+`TheBigs2-PS5.zip`, is part of the
+**[latest release](https://github.com/mdomangue26/The-Bigs-2-Recompiled/releases/latest)**.
 
 1. Extract `TheBigs2-PS5.zip` and copy the folder `PPSA99262` to
    `/data/homebrew/PPSA99262/` on the console (FTP).
