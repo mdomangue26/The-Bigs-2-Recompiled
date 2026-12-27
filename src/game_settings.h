@@ -58,7 +58,7 @@ class GameSettings final : public rex::SettingOwner {
               "afternoon). Applies from the next match on",
               rex::Allowed{"original", "daylight"});
   REX_SETTING(rex::i32, frame_rate, 30,
-              "Frame rate in matches: 30 (the game's own cap) or 60 (experimental)",
+              "Frame rate in matches: 30 (the game's own cap) or 60",
               rex::Range{1, 240});
   REX_SETTING(bool, fps_60, false, "Old name for frame_rate = 60");
 

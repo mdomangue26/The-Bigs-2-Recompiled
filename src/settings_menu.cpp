@@ -167,9 +167,9 @@ std::vector<Item> Items() {
        Kind::kChoice, {{"\"original\"", "Original"}, {"\"daylight\"", "Daylight"}},
        "\"original\"", true},
       {"frame_rate", "Graphics", "Frame rate in matches",
-       "30 is the game's own. 60 is experimental: it needs a fast CPU and GPU (1x on the "
+       "30 is the game's own. 60 is smoother but needs a fast CPU and GPU (1x on the "
        "desktop); go back to 30 if it stutters. Online matches always run at 30.",
-       Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps (experimental)"}}, "30", true},
+       Kind::kChoice, {{"30", "30 fps"}, {"60", "60 fps"}}, "30", true},
       {"button_icons", "Controls", "Button icons",
        "The buttons shown in the game's prompts and menus, and here. Only the pictures and names "
        "change, not what the buttons do. Applies at once; the buttons over the bases and the "
