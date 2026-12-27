@@ -32,6 +32,7 @@ rexglue_project(thebigs2 OUTPUT_DIR generated/default)
 # which replace weak symbols of the generated code). src/main.cpp stays on the
 # executable.
 set(THEBIGS2_SOURCES
+    src/achievement_list.cpp
     src/app_services.cpp
     src/bink_video.cpp
     src/button_icons.cpp
