@@ -304,8 +304,7 @@ again.
 
 ## Good to know
 
-- **Windows** builds are cross-compiled on Linux and have only been tested
-  under Wine so far.
+- **Windows** builds are cross-compiled on Linux.
 - For smooth motion, use a 60 Hz or 120 Hz display mode, or VRR / G-Sync.
 - After a crash or a black screen, check `logs/`. An old settings file from
   an earlier build can cause trouble; deleting it resets everything.
