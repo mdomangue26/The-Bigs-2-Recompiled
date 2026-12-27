@@ -27,6 +27,7 @@
 
 #include "generated/default/thebigs2_init.h"
 
+#include "achievement_list.h"
 #include "achievements_view.h"
 #include "app_services.h"
 #include "first_launch.h"
@@ -268,6 +269,7 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
 
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     tb2::SetTitle(&title);
+    tb2::AdjustAchievements(title);
     return TitleApp::OnTitleLaunch(title);
   }
 
