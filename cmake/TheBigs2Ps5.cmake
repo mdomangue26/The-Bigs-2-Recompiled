@@ -14,7 +14,7 @@ get_filename_component(_tb2_ps5_parent "${CMAKE_SOURCE_DIR}/.." ABSOLUTE)
 set(TB2_PS5_VULKAN_DIR "${_tb2_ps5_parent}/PS5_Vulkan" CACHE PATH "PS5_Vulkan checkout")
 set(TB2_PS5_TITLE_ID "PPSA99262" CACHE STRING "Title id of the PS5 homebrew title")
 set(TB2_PS5_DIST_DIR "${CMAKE_BINARY_DIR}/dist" CACHE PATH "Where the title folder is written")
-set(TB2_PS5_VERSION "1.6" CACHE STRING "Version of the game this title is built from")
+set(TB2_PS5_VERSION "1.7" CACHE STRING "Version of the game this title is built from")
 
 # Every executable is linked and packaged as a title by ps5/link-title.sh.
 set(_tb2_ps5_link_config "${CMAKE_BINARY_DIR}/ps5-link.conf")
