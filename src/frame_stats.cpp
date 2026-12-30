@@ -263,6 +263,12 @@ extern "C" REX_FUNC(sub_823B9CB8) {
   if (last_interval.exchange(interval, std::memory_order_relaxed) != interval) {
     REXLOG_INFO("[fps] game present interval {} (arg {:08X})", interval, arg);
   }
+  // With the lockstep link up the game steps a fixed amount per frame, so the
+  // screens it presents every vblank (before the first pitch) ran twice as
+  // fast: hold them at 30 like the match itself.
+  if (interval == 1 && tb2::online::Active() && tb2::online::MatchLinkUp()) {
+    ctx.r3.u64 = (arg & ~0xF00u) | (2u << 8);
+  }
   // Online (lockstep) keeps the game's own 30: 60 is untested there.
   if (interval > 1 && !tb2::online::Active() &&
       (tb2::Settings().frame_rate.Get() >= 60 || tb2::Settings().fps_60.Get())) {

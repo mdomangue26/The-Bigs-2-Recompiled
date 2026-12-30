@@ -1,0 +1,58 @@
+diff --git a/src/gpu/xenos/host/vulkan/vulkan_device.cpp b/src/gpu/xenos/host/vulkan/vulkan_device.cpp
+index aae5dc38..ca14a2aa 100644
+--- a/src/gpu/xenos/host/vulkan/vulkan_device.cpp
++++ b/src/gpu/xenos/host/vulkan/vulkan_device.cpp
+@@ -249,9 +249,11 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+   VulkanFeatures<VkPhysicalDeviceVulkan13Features,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES>
+       features_1_3;
++#ifdef VK_KHR_portability_subset  // Vulkan headers 1.4.370 no longer declare it
+   VulkanFeatures<VkPhysicalDevicePortabilitySubsetFeaturesKHR,
+                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR>
+       features_khr_portability_subset;
++#endif
+   VkPhysicalDeviceDriverPropertiesKHR properties_1_2_khr_driver_properties = {
+       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+       .pNext = nullptr,
+@@ -300,7 +302,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+       }
+     }
+     if (ext_KHR_portability_subset) {
++#ifdef VK_KHR_portability_subset  // Vulkan headers 1.4.370 no longer declare it
+       features_khr_portability_subset.Link(supported_features_2, device_create_info);
++#endif
+     }
+     if (ext_1_2_KHR_driver_properties) {
+       properties_1_2_khr_driver_properties.pNext = properties_2.pNext;
+@@ -611,12 +615,14 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
+ 
+   if (ext_KHR_portability_subset) {
+     if (with_gpu_emulation) {
++#ifdef VK_KHR_portability_subset  // Vulkan headers 1.4.370 no longer declare it
+       REX_VK_FEATURE_2(features_khr_portability_subset, constantAlphaColorBlendFactors)
+       REX_VK_FEATURE_2(features_khr_portability_subset, imageViewFormatReinterpretation)
+       REX_VK_FEATURE_2(features_khr_portability_subset, imageViewFormatSwizzle)
+       REX_VK_FEATURE_2(features_khr_portability_subset, pointPolygons)
+       REX_VK_FEATURE_2(features_khr_portability_subset, separateStencilMaskRef)
+       REX_VK_FEATURE_2(features_khr_portability_subset, shaderSampleRateInterpolationFunctions)
++#endif
+     }
+   } else {
+     REX_VK_FEATURE_IMPLIED(constantAlphaColorBlendFactors)
+diff --git a/src/xam/app/xlivebase_app.cpp b/src/xam/app/xlivebase_app.cpp
+index bd529cd8..98864812 100644
+--- a/src/xam/app/xlivebase_app.cpp
++++ b/src/xam/app/xlivebase_app.cpp
+@@ -120,6 +120,12 @@ kernel::X_HRESULT XLiveBaseApp::DispatchMessageSync(u32 message, u32 buffer_ptr,
+       REXXAM_DEBUG("XPresenceInitialize({:08X}, {:08X})", buffer_ptr, buffer_length);
+       return kernel::X_E_SUCCESS;
+     }
++    case 0x0005800E: {
++      // Asked every frame for each player online (looks like the mute list
++      // query). Same failure as before, without the error line: it filled the
++      // log with hundreds a second.
++      return kernel::X_E_FAIL;
++    }
+     default:
+       break;
+   }

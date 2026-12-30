@@ -11,7 +11,7 @@
 //   (onSelect="ACT:RecompSettings" / "ACT:ExitGame"), linked into the up /
 //   down order, and XBOX LIVE's "ACT:OnlineMenu" becomes "ACT:RecompOnline"
 //   (the entry reads ONLINE: the string renames below):
-//   it first asks Host or Join (online_menu.cpp), then the game's own
+//   it first signs in to online play (online_menu.cpp), then the game's own
 //   OnlineMenu action runs. The
 //   file has to keep its length (the loader keeps the size from elsewhere: a
 //   longer file got cut off), so the buttons lose their "textback_all"
@@ -22,6 +22,7 @@
 //   handled the command); our actions are answered there.
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -267,7 +268,29 @@ extern "C" REX_FUNC(sub_8240BD00) {
     return;
   }
   std::memcpy(text, patched.data(), patched.size());
-  REXLOG_INFO("Main menu: RECOMP SETTINGS and EXIT GAME added, ONLINE asks Host / Join");
+  REXLOG_INFO("Main menu: RECOMP SETTINGS and EXIT GAME added, ONLINE goes to the game's online menu");
+}
+
+// Note which connection message the game asks for while online, so a match that
+// drops says why and the abandon rule knows who left. Each string at most once
+// every 10 seconds.
+void LogLinkMessage(uint8_t* base, uint32_t id, uint32_t address) {
+  std::string text(reinterpret_cast<const char*>(GuestPtr(base, address)));
+  std::string lower = text;
+  for (char& c : lower) c = c >= 'A' && c <= 'Z' ? char(c + 32) : c;
+  bool link = false;
+  for (const char* word : {"connect", "disconnect", "opponent", "synch", "session", "network"})
+    link = link || lower.find(word) != std::string::npos;
+  if (!link) return;
+  tb2::online::LinkMessage(id);
+  static std::mutex mutex;
+  static std::unordered_map<uint32_t, std::chrono::steady_clock::time_point> seen;
+  std::lock_guard lock(mutex);
+  const auto now = std::chrono::steady_clock::now();
+  const auto it = seen.find(id);
+  if (it != seen.end() && now - it->second < std::chrono::seconds(10)) return;
+  seen[id] = now;
+  REXLOG_INFO("Online: game message {}: {}", id, text);
 }
 
 // sub_824A35D0(table, id): the string for an ID (a guest char*). Our labels,
@@ -287,8 +310,10 @@ extern "C" REX_FUNC(sub_824A35D0) {
         }
       }
     }
+    const uint32_t id = ctx.r4.u32;
     __imp__sub_824A35D0(ctx, base);
     if (ctx.r3.u32) ctx.r3.u64 = RenameXboxLive(base, ctx.r3.u32);
+    if (ctx.r3.u32 && tb2::online::Active()) LogLinkMessage(base, id, ctx.r3.u32);
     return;
   }
   static std::atomic<uint32_t> strings[std::size(kLabels)] = {};
@@ -319,14 +344,10 @@ extern "C" REX_FUNC(sub_82326E48) {
   if (LoadBE32(command) == kCommandAction) {
     const uint32_t name = LoadBE32(command + 4);
     if (name == NameHash(kRecompOnline)) {
-      // Host or Join first. The game waits meanwhile (the prompt is drawn
-      // without new game frames); then this same command goes on as the
-      // game's own OnlineMenu action. (Replaying it later from elsewhere
-      // crashed: the command points into this call's stack.)
-      if (!tb2::AskOnlineRole()) {
-        ctx.r3.u64 = 1;  // closed: stay on the main menu
-        return;
-      }
+      // Sign in to the stand-in, then this same command goes on as the game's
+      // own OnlineMenu action. (Replaying it later from elsewhere crashed: the
+      // command points into this call's stack.)
+      tb2::StartOnline();
       tb2::online::SignIn(ctx, base);
       StoreBE32(GuestPtr(base, ctx.r4.u32 + 4), NameHash(kOnlineMenu));
       REXLOG_INFO("Main menu: ONLINE -> the game's online menu");

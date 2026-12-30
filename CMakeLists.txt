@@ -44,6 +44,12 @@ set(THEBIGS2_SOURCES
     src/main_menu_entry.cpp
     src/online.cpp
     src/online_menu.cpp
+    src/openjam.cpp
+    src/relay.cpp
+    src/social.cpp
+    src/game_font.cpp
+    src/voice.cpp
+    src/voice_core.cpp
     src/player_db.cpp
     src/prompt.cpp
     src/player_editor.cpp
