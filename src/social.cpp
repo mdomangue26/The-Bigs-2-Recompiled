@@ -471,6 +471,15 @@ class Social : public rex::ui::DialogBase {
       if (!g_notice.empty()) Toast(g_notice), g_notice.clear();
     }
     for (const auto& answer : net::TakeAnswers()) Toast(answer);
+    // One device per account: open the window once, to ask what to do.
+    loaded_ = snap.loaded;
+    elsewhere_ = snap.elsewhere;
+    in_match_ = snap.elsewhere_in_match;
+    if (!snap.elsewhere && snap.state == net::State::kSignedIn) asked_elsewhere_ = false;
+    if (snap.elsewhere && !asked_elsewhere_) {
+      asked_elsewhere_ = true;
+      if (!open_) Open();
+    }
     if (snap.loaded) {
       std::set<std::string> present;
       const auto news = [&](const std::string& key, const std::string& text) {
@@ -545,6 +554,13 @@ class Social : public rex::ui::DialogBase {
   }
 
   void Accept(const std::vector<Row>& rows) {
+    if (!loaded_ && elsewhere_) {  // in a match it can't be taken: only try again
+      if (in_match_)
+        net::SignIn(net::Saved());
+      else
+        net::PlayHere();
+      return;
+    }
     if (rows.empty()) return;
     const Row& row = rows[size_t(chosen_)];
     switch (row.kind) {
@@ -914,6 +930,12 @@ class Social : public rex::ui::DialogBase {
       if (!account) {
         Text(dl, fit, TextFont(), 18, mid, 320, kName, "Your account is missing.", 1);
         Text(dl, fit, TextFont(), 14, mid, 350, kQuiet, "Set user= and password= in config/openjam_online.ini", 1);
+      } else if (snap.elsewhere) {
+        Text(dl, fit, TextFont(), 18, mid, 320, kName, "THIS ACCOUNT IS ALREADY PLAYING", 1);
+        Text(dl, fit, TextFont(), 14, mid, 350, kQuiet,
+             snap.elsewhere_in_match ? "It is in a match on another device." : "It is in use on another device.", 1);
+        Text(dl, fit, TextFont(), 16, mid, 390, kName,
+             snap.elsewhere_in_match ? "A / Enter: try again" : "A / Enter: play here", 1);
       } else {
         Text(dl, fit, TextFont(), 16, mid, 330, kQuiet, snap.error.empty() ? "Connecting..." : snap.error, 1);
       }
@@ -1218,7 +1240,7 @@ class Social : public rex::ui::DialogBase {
   std::string typed_, toast_, asking_, pending_, pending_room_, block_ask_, confirm_, dm_to_;
   double block_until_ = 0.0, confirm_until_ = 0.0, asked_at_ = 0.0;
   double toast_until_ = 0.0, message_until_ = 0.0;
-  bool hinted_ = false;
+  bool hinted_ = false, asked_elsewhere_ = false, loaded_ = false, elsewhere_ = false, in_match_ = false;
   std::set<std::string> seen_, answered_, answered_room_;
   std::map<std::string, unsigned> invite_numbers_;
   std::map<std::string, std::string> last_direct_, editions_;

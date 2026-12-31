@@ -64,6 +64,10 @@ struct Status {
   std::string error;  // why the last request failed, or empty
   std::vector<Game> games;
 
+  // Another device is using this account (one device at a time).
+  bool elsewhere = false;
+  bool elsewhere_in_match = false;  // it is in a match: it can't be taken now
+
   bool loaded = false;  // the last list request worked: what follows is current
   std::vector<Friend> friends;
   std::vector<Card> cards;
@@ -101,6 +105,7 @@ void SetLocalAddress(const std::string& address);
 Account Saved();  // the account in the ini (empty fields if none)
 void SignIn(const Account& account);
 void SignOut();  // also forgets the saved password
+void PlayHere();  // status.elsewhere: take the account from the other device
 // The ONLINE prompt is open: refresh now, and sign in with the saved account.
 void Watch(bool open);
 // Our Game Room is open: friends can see it and join.

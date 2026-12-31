@@ -14,6 +14,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
+#include <random>
 #include <condition_variable>
 #include <deque>
 #include <cstdio>
@@ -53,6 +55,8 @@ struct Shared {
   Account account;
   Status status;
   std::string token;
+  std::string device;  // tells this machine apart (openjam_device.txt beside the ini)
+  bool take = false;   // the next sign-in takes the account from another device
   unsigned generation = 0;  // changes with the account: drops late replies
   bool want_sign_in = false;
   bool save_on_success = false;
@@ -238,6 +242,35 @@ std::vector<std::vector<std::string>> Lines(const std::string& text) {
   return lines;
 }
 
+// The same id every run. Never copy openjam_device.txt to another machine.
+std::string DeviceId(const std::filesystem::path& ini) {
+  const std::filesystem::path file = ini.parent_path() / "openjam_device.txt";
+  std::string id;
+  if (std::ifstream in(file); in) std::getline(in, id);
+  id = Trim(id);
+  if (id.size() == 16 && id.find_first_not_of("0123456789abcdef") == std::string::npos) return id;
+  const auto seed = static_cast<uint64_t>(std::chrono::system_clock::now().time_since_epoch().count()) ^
+                    static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) << 20 ^
+                    reinterpret_cast<uintptr_t>(&id);
+  std::mt19937_64 random(seed);
+  char made[17];
+  std::snprintf(made, sizeof(made), "%016llx", static_cast<unsigned long long>(random()));
+  std::ofstream(file, std::ios::trunc) << made << "\n";
+  return made;
+}
+
+// Another device has the account: stop, until the player decides. The caller holds the lock.
+void Elsewhere(Shared& s, bool in_match) {
+  s.token.clear();
+  s.queue.clear();
+  s.want_sign_in = false;
+  s.take = false;
+  s.status = {};
+  s.status.elsewhere = true;
+  s.status.elsewhere_in_match = in_match;
+  s.status.error = "This account is in use on another device.";
+}
+
 // A list reply into the status. The caller holds the lock.
 void Apply(Shared& s, const std::string& reply) {
   Status& old = s.status;
@@ -339,6 +372,8 @@ void Run() {
     std::string token, local_address, playing, joining;
     Job job{"lista", "", ""};
     unsigned generation, since = 0;
+    std::string device;
+    bool take = false;
     {
       std::unique_lock lock(s.lock);
       s.wake.wait_for(lock, pause, [&] { return s.kick || !s.queue.empty(); });
@@ -350,6 +385,8 @@ void Run() {
       }
       account = s.account;
       token = s.token;
+      device = s.device;
+      take = s.take;
       generation = s.generation;
       local_address = s.local_address;
       playing = s.playing;
@@ -374,7 +411,8 @@ void Run() {
     if (token.empty()) {
       const int code = Post(account,
                             "{\"accion\":\"entrar\",\"usuario\":" + Quote(account.user) +
-                                ",\"clave\":" + Quote(account.password) + "}",
+                                ",\"clave\":" + Quote(account.password) + ",\"aparato\":" + Quote(device) +
+                                (take ? ",\"tomar\":\"1\"" : "") + "}",
                             &reply);
       std::lock_guard lock(s.lock);
       if (generation != s.generation) continue;
@@ -387,6 +425,7 @@ void Run() {
       if (code == 200 && !s.token.empty()) {
         s.status.state = State::kSignedIn;
         s.status.name = name.empty() ? account.user : name;
+        s.take = false;
         s.status.error.clear();
         s.want_sign_in = false;
         if (s.save_on_success) Save(s.ini, account);
@@ -398,8 +437,8 @@ void Run() {
         s.status.error = code == 401 ? "Wrong user name or password."
                                      : "Too many sign-in tries. Wait a few minutes.";
         s.want_sign_in = false;
-      } else if (code == 409) {  // keep trying: the other device may close
-        s.status.error = "This account is in use on another device.";
+      } else if (code == 409) {
+        Elsewhere(s, reply.rfind("B\t1", 0) == 0);
       } else {
         s.status.error = "Can't reach the OpenJam server.";
       }
@@ -457,6 +496,10 @@ void Run() {
       s.kick = true;
       continue;
     }
+    if (code == 410) {  // another device took the account
+      Elsewhere(s, false);
+      continue;
+    }
     if (code != 200) {
       s.status.error = "Can't reach the OpenJam server.";
       s.status.loaded = false;
@@ -496,6 +539,7 @@ void Init(std::filesystem::path ini_path) {
   std::lock_guard lock(s.lock);
   s.ini = std::move(ini_path);
   s.account = Load(s.ini);
+  s.device = DeviceId(s.ini);
   std::error_code ec;
   if (!std::filesystem::exists(s.ini, ec)) Save(s.ini, s.account);  // empty, to fill in
   LoadResults(s);
@@ -518,7 +562,18 @@ void SignIn(const Account& account) {
   {
     std::lock_guard lock(s.lock);
     s.save_on_success = true;
+    s.take = false;
     Begin(s, account);
+  }
+  s.wake.notify_all();
+}
+
+void PlayHere() {
+  Shared& s = S();
+  {
+    std::lock_guard lock(s.lock);
+    s.take = true;
+    Begin(s, Account(s.account));
   }
   s.wake.notify_all();
 }
