@@ -29,12 +29,14 @@
 #include "achievement_list.h"
 #include "app_services.h"
 #include "first_launch.h"
+#include "game_font.h"
 #include "game_settings.h"
 #include "main_menu_entry.h"
 #include "online_menu.h"
 #include "prompt.h"
 #include "settings.h"
 #include "settings_menu.h"
+#include "social.h"
 #include "ui_theme.h"
 #if defined(TB2_RENDER_TRACE)
 #include "render_trace.h"
@@ -236,6 +238,8 @@ class Thebigs2App final : public rex::app::TitleApp, public rex::ui::IUIEventLis
     tb2::InitMainMenuEntries([] { tb2::RequestQuit("main menu"); });
     tb2::InitSettingsMenu(config_path_);
     tb2::InitOnlineMenu(config_path_);
+    tb2::InitSocial(config_path_.parent_path());
+    tb2::gamefont::SetGameRoot(GetTitleRuntime().GetTitlePaths().game_root.Get());
     TB2_InitRenderDocCapture();
 #if defined(TB2_RENDER_TRACE)
     TB2TraceInit(GetTitleRuntime().GetTitlePaths().game_root.Get().parent_path() / "traces");

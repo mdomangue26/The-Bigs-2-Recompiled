@@ -9,7 +9,7 @@ the hooks and the SDK changes below are theirs, from
 the tracing probes used to find all this) and
 [rexglue-sdk, branch `tb2-online`](https://github.com/MatRanc/rexglue-sdk/tree/tb2-online).
 This port keeps its hooks and SDK changes but replaces the launcher and its
-environment variables with an in-game prompt. Addresses are guest addresses
+environment variables with OpenJam accounts. Addresses are guest addresses
 in the retail `default.xex` (`sub_XXXXXXXX` in `generated/`).
 
 ## The short version
@@ -36,11 +36,10 @@ Everything else is the game's own peer-to-peer code.
 
 1. **ONLINE** (`main_menu_entry.cpp`, the game's XBOX LIVE entry): the button's `ACT:OnlineMenu` is
    patched to `ACT:RecompOnline`. The title screen's command handler
-   (`sub_82326E48`) opens the prompt (`online_menu.cpp`) and **waits** on the
-   game thread until it closes (ImGui keeps drawing without new game frames).
-   Closed: nothing happens. Host or Join: `online::Start` sets the role,
-   name and peer, turns on `kernel.fake_xbox_live` / `kernel.user_name` and broadcasts the
-   Live connection and sign-in notifications.
+   (`sub_82326E48`) calls `tb2::StartOnline` (`online_menu.cpp`), which signs in
+   to OpenJam and calls `online::Start`: name, `kernel.fake_xbox_live` /
+   `kernel.user_name` and the Live connection and sign-in notifications. Host or
+   join is picked at each Search.
 2. **Sign-in before the menu** (`online::SignIn`): still inside the handler,
    the game's sign-in processor (`sub_823F5F88`) is run until our account
    exists. The game's online menu must find the player signed in: otherwise
@@ -116,22 +115,77 @@ XUID *is* the name: up to 8 characters, and two players need names that
 differ there. The SDK profile's own XUID stays fixed, since saves are stored
 per XUID.
 
+## OpenJam accounts and friends
+
+ONLINE opens the game's own online menu. The account is read from
+`openjam_online.ini` next to the settings file (created empty on the first
+run): `server`, `port`, `user`, `password` (the older `usuario` / `clave` keys
+are still read), and optionally `join` (a host's IP, for playing without an
+account). The password is stored unencrypted and sent over plain HTTP. No
+server address is built into the port.
+
+- QUICK MATCH -> SEARCH joins the first friend who has a game open; with none,
+  you host ("No Game Rooms found", then CREATE GAME with X).
+- A game is open while the host has a Game Room and the lockstep link isn't up.
+  The client repeats `accion=tb2_crear` (with `dir`, its LAN address) and sends
+  `tb2_cerrar` when it closes; the server forgets it 15 s after the last one.
+- The server answers friends with `H<TAB>name<TAB>address`: the LAN address
+  when both share a network, else the host's public one. The server needs the
+  `tb2_*` additions to `cuentas.py`; without them there are no games to list.
+- The in-game name is the account name cut to 8 characters (two accounts that
+  share those 8 can't play each other).
+
+## Match relay
+
+`relay.cpp` connects the joiner to the host directly and, if the host does not
+answer, goes through the server's `relevo_tb2.py` (TCP and UDP 3662), which
+the host also dials out to. It carries the Game Room (TCP 51000), the lockstep
+link (UDP 1795/1796). (Its protocol also has a channel for player pictures,
+which this tree does not use.) The relay only joins
+two signed-in accounts that have not blocked each other.
+
+`TB2_RELAY_ONLY=1` forces the relay, for testing.
+
+## Stats and leaderboards
+
+- The port sends each finished match's result and batting totals; a result
+  that could not be sent is kept in `tb2_results.txt` and sent again.
+- A match that closes before the final score is reported as `left`, `lost` or
+  `quit` (the server applies the abandon rule).
+- The server's answers fill the game's stat card and leaderboards.
+- After a finished match the results screen stays until the player presses
+  A, B or Start (or 60 s).
+
+## Friends, messages, rooms and voice
+
+F8, or Back+X on a controller, opens the SERVER OPENJAM window over the game
+(`social.cpp`): friends, friend requests, invitations to play, blocking, private
+messages and chat rooms of up to 8. Nothing is drawn over the game's menus
+otherwise, except a short notice when something arrives.
+
+- Invite a friend (A on their row); once they accept, the one who invited hosts
+  (QUICK MATCH -> SEARCH, X) and the friend joins with QUICK MATCH -> SEARCH.
+- Voice works in a chat room and in an online game. Right stick click (R3)
+  cycles microphone on -> listen only -> off. It needs the server's voice
+  relay (`voz.py`, UDP 3661). `openjam_voz.ini` next to the settings file:
+  `voz=0`, `micro=0`, `puerto=`, `umbral=` (noise gate).
+- The server needs the `tb2_*` and `voice_together` additions to `cuentas.py`.
+
 ## Testing on one PC
 
 Two instances in two headless gamescopes work (each with its own
 `--user_data_root` and `XDG_CONFIG_HOME`, and different `--online_name`s).
-The joiner enters this machine's LAN address. xdotool on each gamescope's
-X display drives them: on the main menu `shift+Up` x5 reaches ONLINE;
-Space selects in the prompt; on the Join page digits and `.` type the
-address and Enter connects. Then Space x3 (Quick Match, Search), X (`l`) on
-the host to create the room, Space on both for Ready.
+The joiner needs the host as an OpenJam friend, or `join=` in its
+`openjam_online.ini`. xdotool on each gamescope's X display drives them: on the
+main menu `shift+Up` x5 reaches ONLINE; then Space x3 (Quick Match, Search), X
+(`l`) on the host to create the room, Space on both for Ready.
 
 The SDK's `kernel.net_log` (network, sign-in and notification calls) and
 `kernel.xam_message_log` (XAM app messages) settings help, as `--kernel.net_log=true`.
 
 ## Open items
 
-- Linux against Windows (MSVC CRT math vs glibc) not tested for desync yet;
+- Linux against Windows has played a full match without desync;
   Linux against Linux and (in the fork) Linux against an Apple Silicon Mac
   worked.
 - The desync path (`8237A950` ends the session) hasn't been seen.
